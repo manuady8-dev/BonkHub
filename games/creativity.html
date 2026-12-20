@@ -1,6 +1,6 @@
 <!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Creative-ity</title></head><body>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="../core/net.js?v=4"></script><script src="../core/profile.js?v=4"></script><script src="../core/game.js?v=4"></script><script src="../core/chat.js?v=4" data-game="creativity"></script>
+<script src="../core/net.js?v=5"></script><script src="../core/profile.js?v=5"></script><script src="../core/characters.js?v=5"></script><script src="../core/game.js?v=5"></script><script src="../core/chat.js?v=5" data-game="creativity"></script>
 <script>
 const G=Game.create({room:'creativity',sky:0x8fd3ff,help:'Clic per giocare · WASD vola · Spazio su · Shift giù · Clic sx piazza · Clic dx rimuovi · 1-8 colore · Invio chat · F colpisci NPC · X elimina il tuo NPC'}),T=G.T,me=G.me,P=G.P;
 const COLS=[0xe03131,0xf08c00,0xffd43b,0x2f9e44,0x1c7ed6,0x7048e8,0xf1f3f5,0x343a40],geo=new T.BoxGeometry(1,1,1),MS=COLS.map(c=>G.mat(c));
@@ -14,7 +14,7 @@ G.on('b',m=>{const d=m.data;if(d&&Array.isArray(d.k))setB(+d.k[0],+d.k[1],+d.k[2
 G.on('bulk',m=>{const d=m.data;if(d&&Array.isArray(d.b))for(const a of d.b.slice(0,MAXB))if(Array.isArray(a))setB(+a[0],+a[1],+a[2],+a[3])});
 const dump=()=>[...W].map(([k,o])=>[...k.split(',').map(Number),o.c]);
 let lastN=1;G.onPeers=()=>{if(G.count>lastN&&G.isHost()&&W.size)G.emit('bulk',{b:dump()});lastN=G.count};
-me.g=G.avatar(0xffffff,P.name);G.S.add(me.g);me.x=0;me.z=8;me.y=2;
+me.g=G.myAvatar(P.name);G.S.add(me.g);me.x=0;me.z=8;me.y=2;
 const gh=new T.Mesh(geo,new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.35}));gh.scale.setScalar(1.02);G.S.add(gh);
 const dirv=()=>new T.Vector3(Math.sin(me.cy)*Math.cos(pitch),-Math.sin(pitch),Math.cos(me.cy)*Math.cos(pitch));
 function ray(){const o=G.C.position,d=dirv();let prev=null;for(let t=.2;t<14;t+=.05){const x=Math.floor(o.x+d.x*t),y=Math.floor(o.y+d.y*t),z=Math.floor(o.z+d.z*t);
@@ -118,5 +118,6 @@ const run=f=>{try{f()}catch(e){G.msg(e.message,1500)}};
 $('npc').onclick=()=>run(()=>{const s=spot(),t=+$('npt').value;A.npc({name:$('npn').value||'Bot',color:t,team:t,behavior:$('npb').value,hp:+$('nph').value,dmg:+$('npd').value,speed:+$('nps').value,x:s.x,y:s.y,z:s.z})});
 $('npa').onclick=()=>run(()=>{const s=spot(),mk=(x,z,t,nm)=>A.npc({name:nm,color:t,team:t,behavior:'attack',hp:80,dmg:8,speed:4,x:s.x+x,y:s.y,z:s.z+z});for(let i=0;i<4;i++){mk(-9,(i-1.5)*2.5,0,'Rosso'+(i+1));mk(9,(i-1.5)*2.5,4,'Blu'+(i+1))}});
 $('npk').onclick=()=>NP.forEach(n=>{if(n.mine)n.hp=0})}
+Chars.cast(G,{ground:(x,z)=>G.gy(x,z,60),area:{x0:-24,x1:24,z0:-24,z1:24}});
 G.start();
 </script></body></html>

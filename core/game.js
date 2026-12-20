@@ -21,20 +21,24 @@ const BOX=new T.BoxGeometry(1,1,1),SPH=new T.SphereGeometry(.5,14,10),CYL=new T.
 const HG={ck:new T.CylinderGeometry(.22,.22,.4,10),sp:new T.SphereGeometry(.3,8,6),cr:new T.CylinderGeometry(.2,.26,.2,8),cone:new T.ConeGeometry(.24,.6,12),mast:new T.CylinderGeometry(.04,.04,.15,6),tall:new T.CylinderGeometry(.2,.2,.5,12),brim:new T.CylinderGeometry(.34,.34,.05,12),pcone:new T.ConeGeometry(.2,.5,10),ball:new T.SphereGeometry(.07,6,6),halo:new T.TorusGeometry(.26,.04,6,18),horn:new T.ConeGeometry(.08,.3,6),helm:new T.SphereGeometry(.3,10,8),king:new T.CylinderGeometry(.3,.22,.32,8),gem:new T.OctahedronGeometry(.06),duckb:new T.SphereGeometry(.14,8,6)};
 const HM={},hm=c=>HM[c]||(HM[c]=mat(c));
 const H=1/60,INV=new T.Matrix4(),UPV=new T.Vector3(0,1,0),REST=[[0,1,.45],[1,2,.6],[1,3,.75],[1,4,.75],[2,5,.85],[2,6,.85],[0,2,1],[3,4,.95],[5,6,.5],[1,5,1.45],[1,6,1.45]],KP=[.5,.6,.7,.28,.28,.5,.5];G.gy=()=>0;
-let bs={};try{bs=JSON.parse(localStorage.getItem('bonk2')||localStorage.getItem('bonk1')||'{}')||{}}catch(e){}
-const SKC=[0x4dabf7,0xe03131,0xffc800,0xff8c1a,0x37b24d,0xffffff,0xff00ff,0x7a1f1f],SKH=[0,1,2,3,4,0,0,0],HTI=[0,5,6,7,8,10],eq=SKC[bs.eq|0]!=null?bs.eq|0:0;
-G.look={skin:eq,color:SKC[eq],hat:HTI[bs.hat|0]||SKH[eq]||0};G.extra.c=G.look.color;G.extra.ht=G.look.hat;
-G.avatar=(col,name,hat)=>{const g=new T.Group();g.rotation.order='YXZ';
- const M={sh:mat(col),pa:mat(0x333a55),sk:mat(0xf1c9a0),eye:mat(0xffffff),pup:mat(0x111111),sho:mat(0x2b2b33)};
+const CH=window.Chars,LK=CH?CH.look():{skin:0,color:0x4dabf7,hat:0,glove:0,cl:0,name:''};
+if(LK.name&&/^Giocatore\d+$/.test(P.name))P.name=LK.name;
+G.look=LK;Object.assign(G.extra,{c:LK.color,ht:LK.hat,sk:LK.skin,gl:LK.glove,cl:LK.cl});
+G.avatar=(col,name,hat,skin,opt)=>{const g=new T.Group();g.rotation.order='YXZ';opt=opt||{};
+ const M={sh:mat(col==null?0x4dabf7:col),pa:mat(0x333a55),sk:mat(0xf1c9a0),eye:mat(0xffffff),pup:mat(0x111111),sho:mat(0x2b2b33),glv:mat(0xe03131)};
  const mk=(m,ge)=>{const o=new T.Mesh(ge||BOX,m);g.add(o);return o};
  const to=mk(M.sh,SPH),aL=mk(M.sh,CYL),aR=mk(M.sh,CYL),lL=mk(M.pa,CYL),lR=mk(M.pa,CYL),fL=mk(M.sk,SPH),fR=mk(M.sk,SPH),sL=mk(M.sho,SPH),sR=mk(M.sho,SPH);
  const hd=new T.Group();g.add(hd);const hs=new T.Mesh(SPH,M.sk);hs.scale.setScalar(.62);hd.add(hs);
  const eyes=new T.Group(),xe=new T.Group();
  for(const sd of[-1,1]){const e=new T.Mesh(SPH,M.eye);e.scale.set(.16,.2,.1);e.position.set(.11*sd,.05,.27);const pp=new T.Mesh(SPH,M.pup);pp.scale.set(.5,.5,.5);pp.position.set(0,0,.5);e.add(pp);eyes.add(e);
   for(const r of[.8,-.8]){const b=new T.Mesh(BOX,M.pup);b.scale.set(.2,.04,.02);b.rotation.z=r;b.position.set(.11*sd,.05,.3);xe.add(b)}}
- xe.visible=false;const mo=new T.Mesh(SPH,M.pup);mo.position.set(0,-.1,.29);mo.scale.set(.1,.04,.05);hd.add(eyes,xe,mo);
+ xe.visible=false;const mo=new T.Mesh(SPH,M.pup);mo.position.set(0,-.1,.29);mo.scale.set(.1,.04,.05);
+ const brow=new T.Group();for(const sd of[-1,1]){const b=new T.Mesh(BOX,M.pup);b.scale.set(.18,.04,.04);b.rotation.z=.5*sd;b.position.set(.11*sd,.17,.29);brow.add(b)}brow.visible=false;hd.add(eyes,xe,mo,brow);
  const hg=new T.Group();hg.position.y=.3;hd.add(hg);
- const U=g.userData={sh:M.sh,la:{rotation:{x:0}},ra:{rotation:{x:0}},ht:-1,sit:0,prop:null};
+ const U=g.userData={sh:M.sh,la:{rotation:{x:0}},ra:{rotation:{x:0}},ht:-1,sit:0,prop:null,sk:0,hb:1,rb:false,tn:false,gl:opt.glove?1:0,tc:null};
+ // skin di Bonk Island: colore, fantasma (trasparente), arcobaleno, bruto (testa grande + sopracciglia)
+ U.setSkin=i=>{i=CH&&CH.SKINS[i]?i|0:0;const k=CH?CH.SKINS[i]:[0,0x4dabf7,0,0],gh=k[3]===1;U.sk=i;U.hb=i===7?1.2:1;brow.visible=i===7;for(const q of['sh','pa','sk']){M[q].transparent=gh;M[q].opacity=gh?.45:1;M[q].needsUpdate=true}U.rb=k[3]===2&&!U.tn;if(!U.tn)M.sh.color.set(k[1])};
+ U.tint=c=>{U.tn=true;U.rb=false;M.sh.color.set(c)};
  U.setHat=id=>{id=id|0;U.ht=id;while(hg.children.length)hg.remove(hg.children[0]);U.prop=null;const add=(ge,c,y,x,z)=>{const m=new T.Mesh(ge,hm(c));m.position.set(x||0,y,z||0);hg.add(m);return m};
   if(id===1){add(HG.ck,0xffffff,0);add(HG.sp,0xffffff,.25)}else if(id===2)add(HG.cr,0xffd43b,0);else if(id===3)add(HG.cone,0xff6b00,.1);
   else if(id===4){add(HG.mast,0x333333,0);U.prop=add(BOX,0xdddddd,.1);U.prop.scale.set(.9,.03,.1)}
@@ -43,8 +47,8 @@ G.avatar=(col,name,hat)=>{const g=new T.Group();g.rotation.order='YXZ';
   else if(id===8){add(HG.helm,0x9aa0a6,.03);add(HG.horn,0xf1e6c8,.15,-.3).rotation.z=.9;add(HG.horn,0xf1e6c8,.15,.3).rotation.z=-.9}
   else if(id===9){add(HG.king,0xffc800,.12);add(HG.gem,0xe03131,.18,0,.28);add(HG.gem,0x4dabf7,.18,.26,0);add(HG.gem,0x40c057,.18,-.26,0)}
   else if(id===10){add(HG.duckb,0xffd43b,.12);add(BOX,0xff8c1a,.12,0,.15).scale.set(.1,.05,.1)}};
- U.setHat(hat===undefined?G.look.hat:hat);
- const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.font='bold 30px system-ui';x.textAlign='center';x.fillStyle='#fff';x.strokeStyle='#000';x.lineWidth=5;
+ U.setSkin(skin|0);if(col!=null)U.tint(col);const SKH=CH&&CH.SKINS[skin|0]?CH.SKINS[skin|0][2]:0;U.setHat(hat||SKH);
+ const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.font='bold 30px system-ui';x.textAlign='center';x.fillStyle=(CH&&CH.COLS[opt.cl|0])||'#fff';x.strokeStyle='#000';x.lineWidth=5;
  x.strokeText(name||'',128,42);x.fillText(name||'',128,42);const sp0=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false}));sp0.scale.set(2,.5,1);sp0.position.y=2.8;g.add(sp0);
  // animazione + ragdoll vero (verlet, come Bonk Island): i punti vivono nel mondo, il corpo li segue con molle
  const P=Array.from({length:7},()=>({x:0,y:1,z:0,px:0,py:1,pz:0})),LV=Array.from({length:7},()=>new T.Vector3());
@@ -73,13 +77,15 @@ G.avatar=(col,name,hat)=>{const g=new T.Group();g.rotation.order='YXZ';
      if(m===0)q.x-=d[0];else if(m===1)q.x+=d[1];else if(m===2)q.y-=d[2];else if(m===3)q.y+=d[3];else if(m===4)q.z-=d[4];else q.z+=d[5];q.px=q.x;q.py=q.y;q.pz=q.z}}}
   g.updateWorldMatrix(true,false);INV.copy(g.matrixWorld).invert();P.forEach((q,i)=>LV[i].set(q.x,q.y,q.z).applyMatrix4(INV));
   lb(to,LV[1],LV[2],.62,.46,1.55);lb(aL,LV[1],LV[3],.17,.17);lb(aR,LV[1],LV[4],.17,.17);lb(lL,LV[2],LV[5],.21,.21);lb(lR,LV[2],LV[6],.21,.21);
-  hd.position.set(LV[0].x,LV[0].y+.05,LV[0].z);TV.set(LV[0].x-LV[1].x,LV[0].y-LV[1].y,LV[0].z-LV[1].z).normalize();hd.quaternion.setFromUnitVectors(UPV,TV);
+  hd.scale.setScalar(U.hb);hd.position.set(LV[0].x,LV[0].y+.05,LV[0].z);TV.set(LV[0].x-LV[1].x,LV[0].y-LV[1].y,LV[0].z-LV[1].z).normalize();hd.quaternion.setFromUnitVectors(UPV,TV);
   const dz=rag>0;eyes.visible=!dz;xe.visible=dz;mo.scale.set(dz?.14:.1,dz?.16:.04,.05);
-  fL.position.copy(LV[3]);fR.position.copy(LV[4]);fL.scale.setScalar(.24);fR.scale.setScalar(.24);
-  const so=(m,q)=>{m.position.set(q.x,q.y+.03,q.z+.06);m.scale.set(.28,.2,.44)};so(sL,LV[5]);so(sR,LV[6]);if(U.prop)U.prop.rotation.y=now/40};
+  fL.position.copy(LV[3]);fR.position.copy(LV[4]);fL.scale.setScalar(.24);fR.scale.setScalar(U.gl?.5:.24);fR.material=U.gl?M.glv:M.sk;
+  const so=(m,q)=>{m.position.set(q.x,q.y+.03,q.z+.06);m.scale.set(.28,.2,.44)};so(sL,LV[5]);so(sR,LV[6]);if(U.prop)U.prop.rotation.y=now/40;if(U.rb)M.sh.color.setHSL((now/1500)%1,.8,.5)};
  to.onBeforeRender=upd;return g};
 G.me={x:0,y:0,z:0,vy:0,ry:0,cy:0,cp:.35,g:null,on:false};
-G.setColor=c=>{G.extra.c=c;if(G.me.g)G.me.g.userData.sh.color.set(c)};
+G.setColor=c=>{G.extra.c=c;G.extra.tc=1;const u=G.me.g&&G.me.g.userData;if(u)(u.tint||(k=>u.sh.color.set(k)))(c)};
+// il TUO personaggio: skin, cappello, guanto e colore nome di Bonk Island
+G.myAvatar=name=>G.avatar(null,name,G.look.hat,G.look.skin,{glove:G.look.glove,cl:G.look.cl});
 // input
 addEventListener('keydown',e=>{G.keys[e.code]=1;if(e.code==='Space'&&e.target===document.body)e.preventDefault()});addEventListener('keyup',e=>G.keys[e.code]=0);
 addEventListener('blur',()=>G.keys={});
@@ -106,7 +112,7 @@ G.isHost=()=>{if(!G.room)return true;const q=G.order();return !q.length||q[0].pe
 G.others=()=>Object.values(G.remotes);
 const pres=()=>Object.assign({t:G.joinT,n:P.name,x:+G.me.x.toFixed(2),y:+G.me.y.toFixed(2),z:+G.me.z.toFixed(2),r:+G.me.ry.toFixed(2),v:1},G.extra);
 G.sync=()=>{const ids={};for(const p of G.room.peers()){if(p.isMe||!p.presence||!p.presence.t)continue;ids[p.peer]=1;let r=G.remotes[p.peer];
-  if(!r){r={id:p.peer,g:o.makeRemote?o.makeRemote(p.presence):G.avatar(p.presence.c||0xcccccc,p.presence.n,p.presence.ht|0),d:p.presence};r.g.position.set(p.presence.x||0,p.presence.y||0,p.presence.z||0);S.add(r.g);G.remotes[p.peer]=r;G.onJoin&&G.onJoin(r)}r.d=p.presence}
+  if(!r){r={id:p.peer,g:o.makeRemote?o.makeRemote(p.presence):G.avatar(p.presence.tc?p.presence.c:null,p.presence.n,p.presence.ht|0,p.presence.sk|0,{glove:p.presence.gl,cl:p.presence.cl}),d:p.presence};r.g.position.set(p.presence.x||0,p.presence.y||0,p.presence.z||0);S.add(r.g);G.remotes[p.peer]=r;G.onJoin&&G.onJoin(r)}r.d=p.presence}
  for(const id in G.remotes)if(!ids[id]){S.remove(G.remotes[id].g);const r=G.remotes[id];delete G.remotes[id];G.onLeave&&G.onLeave(r)}
  G.count=1+Object.keys(G.remotes).length;G.onPeers&&G.onPeers()};
 G.count=1;
@@ -117,7 +123,7 @@ const loop=now=>{requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/10
  for(const f of G.ups)f(dt);
  for(const id in G.remotes){const r=G.remotes[id],d=r.d,g=r.g,k=Math.min(1,dt*12);g.position.x+=((d.x||0)-g.position.x)*k;g.position.y+=((d.y||0)-g.position.y)*k;g.position.z+=((d.z||0)-g.position.z)*k;
   let a=(d.r||0)-g.rotation.y;a=Math.atan2(Math.sin(a),Math.cos(a));g.rotation.y+=a*k;g.visible=d.v!==0;
-  if(g.userData.sh&&d.c!=null)g.userData.sh.color.set(d.c);if(g.userData.setHat&&d.ht!=null&&(d.ht|0)!==g.userData.ht)g.userData.setHat(d.ht|0);G.onRemote&&G.onRemote(r,dt)}
+  if(g.userData.tint&&d.c!=null&&(d.tc||g.userData.kart)&&g.userData.tc!==d.c){g.userData.tc=d.c;g.userData.tint(d.c)}if(g.userData.setSkin&&d.sk!=null&&(d.sk|0)!==g.userData.sk)g.userData.setSkin(d.sk|0);if(g.userData.setHat&&d.ht!=null&&(d.ht|0)!==g.userData.ht)g.userData.setHat(d.ht|0);G.onRemote&&G.onRemote(r,dt)}
  hint.style.display=(G.locked||o.nolock)?'none':'block';R.render(S,C)};
 G.start=()=>{G.hint(o.help||'Clicca per giocare · WASD muovi · Spazio salta · Invio chat');requestAnimationFrame(loop)};
 G.floor=(size,c)=>{const m=new T.Mesh(new T.PlaneGeometry(size,size),mat(c));m.rotation.x=-Math.PI/2;S.add(m);return m};

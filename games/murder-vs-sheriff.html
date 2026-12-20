@@ -1,13 +1,13 @@
 <!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Murder vs Sheriff</title></head><body>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="../core/net.js?v=4"></script><script src="../core/profile.js?v=4"></script><script src="../core/game.js?v=4"></script><script src="../core/chat.js?v=4" data-game="mvs"></script>
+<script src="../core/net.js?v=5"></script><script src="../core/profile.js?v=5"></script><script src="../core/characters.js?v=5"></script><script src="../core/game.js?v=5"></script><script src="../core/chat.js?v=5" data-game="mvs"></script>
 <script>
 const G=Game.create({room:'mvs',sky:0x1d2140,help:'Clic per giocare · WASD muovi · Spazio salta · Clic sinistro attacca · Invio chat'}),T=G.T,P=G.P,me=G.me;
 G.floor(170,0x3b3f4a);
 for(const [w,d,x,z] of [[170,2,0,-85],[170,2,0,85],[2,170,-85,0],[2,170,85,0]])G.box(w,8,d,0x555a66,x,4,z,1);
 for(const [x,z] of [[-12,-8],[10,-12],[0,0],[-20,10],[18,6],[6,18],[-6,-22],[24,-4],[-26,-14],[0,-34],[14,28],[-14,26],[-40,0],[40,10],[-34,-36],[36,-30]])G.box(5,4,5,0x7a5c3a,x,2,z,1);
 for(const [x,z] of [[-30,30],[30,28],[-4,-46],[2,44]])G.box(10,7,3,0x4b5563,x,3.5,z,1);
-me.g=G.avatar(0xffffff,P.name);G.S.add(me.g);
+me.g=G.myAvatar(P.name);G.S.add(me.g);
 const COL=[0xe03131,0x22b8cf],NAME=['🔪 Murder','⭐ Sceriffo'];
 let team=-1,alive=1,roundOn=1,cd=0,kills=0,score=[0,0],chk=0,offT=0;
 const spawn=()=>{me.x=(Math.random()-.5)*60;me.z=(team?1:-1)*(45+Math.random()*10);me.y=0;me.vy=0;me.cy=team?Math.PI:0;me.ry=me.cy};
@@ -31,5 +31,6 @@ G.ups.push(dt=>{if(team<0)return;cd-=dt;G.walk(dt,alive?9:15,11,false);me.g.posi
   if(G.isHost()&&roundOn&&n[0]&&n[1]&&(!a[0]||!a[1])){const w=!a[0]&&!a[1]?-1:!a[0]?1:0;G.emit('win',{w});onWin(w);setTimeout(()=>{G.emit('new',{});onNew()},4500)}}
  if(!roundOn){offT+=dt;if(offT>9&&G.isHost()){offT=0;G.emit('new',{});onNew()}}});
 G.onRemote=r=>{if(r.d.a===0&&!r.dead){r.dead=1;r.g.userData.ragdoll(3,(Math.random()-.5)*8,7,(Math.random()-.5)*8)}else if(r.d.a!==0&&r.dead){r.dead=0;r.g.userData.reset()}};
+Chars.cast(G,{who:['phil','nonna','bob'],area:{x0:-60,x1:60,z0:-60,z1:60}});
 G.start();
 </script></body></html>

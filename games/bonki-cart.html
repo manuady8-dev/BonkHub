@@ -1,22 +1,22 @@
 <!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bonki-Cart</title></head><body>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="../core/net.js?v=4"></script><script src="../core/profile.js?v=4"></script><script src="../core/game.js?v=4"></script><script src="../core/chat.js?v=4" data-game="bonkicart"></script>
+<script src="../core/net.js?v=5"></script><script src="../core/profile.js?v=5"></script><script src="../core/characters.js?v=5"></script><script src="../core/game.js?v=5"></script><script src="../core/chat.js?v=5" data-game="bonkicart"></script>
 <script>
 const T=THREE,TAU=Math.PI*2,RC=60,HW=9,LAPS=3,CO=[0xe03131,0x1c7ed6,0xf08c00,0x7048e8,0x2f9e44,0xf783ac];
 const col=CO[Math.floor(Math.random()*CO.length)];
-function kart(c,name,hat){const g=new T.Group(),sh=new T.MeshLambertMaterial({color:c}),dk=new T.MeshLambertMaterial({color:0x222222});
+function kart(c,name,hat,sk,gl,cl){const g=new T.Group(),sh=new T.MeshLambertMaterial({color:c}),dk=new T.MeshLambertMaterial({color:0x222222});
  const b=(w,h,d,m,x,y,z)=>{const q=new T.Mesh(new T.BoxGeometry(w,h,d),m);q.position.set(x,y,z);g.add(q)};
- b(1.7,.6,2.8,sh,0,.65,0);{const dr=G.avatar(c,'',hat);dr.children.pop();dr.userData.sit=1;dr.scale.setScalar(.72);dr.position.set(0,.55,-.35);g.add(dr)}
+ b(1.7,.6,2.8,sh,0,.65,0);{const dr=G.avatar(null,'',hat,sk|0,{glove:gl});dr.children.pop();dr.userData.sit=1;dr.scale.setScalar(.72);dr.position.set(0,.55,-.35);g.add(dr)}
  for(const [x,z] of [[-.95,-1],[.95,-1],[-.95,1],[.95,1]]){const w=new T.Mesh(new T.CylinderGeometry(.4,.4,.35,12),dk);w.rotation.z=Math.PI/2;w.position.set(x,.4,z);g.add(w)}
- const s=G.avatar(0,name).children.pop();s.position.y=2.6;g.add(s);g.userData.sh=sh;return g}
-const G=Game.create({room:'bonkicart',sky:0x7ec8ff,limit:300,nolock:1,makeRemote:d=>kart(d.c||0xcccccc,d.n,d.ht|0)});
+ const s=G.avatar(0,name,0,0,{cl}).children.pop();s.position.y=2.6;g.add(s);g.userData.sh=sh;g.userData.kart=1;g.userData.tint=q=>sh.color.set(q);return g}
+const G=Game.create({room:'bonkicart',sky:0x7ec8ff,limit:300,nolock:1,makeRemote:d=>kart(d.c||0xcccccc,d.n,d.ht|0,d.sk|0,d.gl,d.cl)});
 G.floor(700,0x3f9b3f);
 const ring=(a,b,c,y)=>{const m=new T.Mesh(new T.RingGeometry(a,b,72),G.mat(c));m.rotation.x=-Math.PI/2;m.position.y=y;G.S.add(m)};
 ring(RC-HW,RC+HW,0x555a63,.03);ring(RC-HW-.7,RC-HW,0xe03131,.04);ring(RC+HW,RC+HW+.7,0xe03131,.04);
 G.box(HW*2,.06,2,0xffffff,RC,.06,0);
 const PADS=[.9,2.4,3.9,5.3].map(a=>{const m=new T.Mesh(new T.CylinderGeometry(2,2,.08,16),G.mat(0xffd43b));m.position.set(RC*Math.cos(a),.08,RC*Math.sin(a));G.S.add(m);return m.position});
 for(let i=0;i<60;i++){const a=i/60*TAU,r=(i%2?RC+HW+14+(i*7%9):RC-HW-10-(i*5%7));G.box(1.2,4+(i%3),1.2,0x7a5c3a,r*Math.cos(a),2,r*Math.sin(a));G.box(4,3,4,0x2b8a3e,r*Math.cos(a),5.5,r*Math.sin(a))}
-const k={x:RC,z:0,ry:0,v:0,spin:0,boost:0,bcd:0,prog:0,prev:0,fin:0,bcd2:0,cam:0},me=G.me;me.g=kart(col,G.P.name);G.S.add(me.g);G.extra.c=col;
+const k={x:RC,z:0,ry:0,v:0,spin:0,boost:0,bcd:0,prog:0,prev:0,fin:0,bcd2:0,cam:0},me=G.me;me.g=kart(col,G.P.name,G.look.hat,G.look.skin,G.look.glove,G.look.cl);G.S.add(me.g);G.extra.c=col;
 const bans=[];const addBan=(x,z)=>{const m=new T.Mesh(new T.SphereGeometry(.6,8,6),G.mat(0xffe135));m.scale.y=.5;m.position.set(x,.4,z);G.S.add(m);bans.push(m)};
 G.on('ban',m=>{const d=m.data;if(d&&isFinite(d.x)&&isFinite(d.z)&&bans.length<40)addBan(+d.x,+d.z)});
 const grid=()=>{const q=G.order(),i=Math.max(0,q.findIndex(p=>p.peer===(G.room&&G.room.id))),a=-.04*(i+1),r=RC+(i%2?3.5:-3.5);Object.assign(k,{x:r*Math.cos(a),z:r*Math.sin(a),ry:-a,v:0,spin:0,boost:0,prog:a,prev:a,fin:0,cam:-a});G.msg('Via!',1200)};
@@ -42,5 +42,6 @@ G.ups.push(dt=>{const up=K.KeyW||K.ArrowUp,dn=K.KeyS||K.ArrowDown,st=((K.KeyA||K
  const cx=k.x-Math.sin(k.ry)*9,cz=k.z-Math.cos(k.ry)*9;G.C.position.lerp(new T.Vector3(cx,4.6,cz),Math.min(1,dt*6));G.C.lookAt(k.x+Math.sin(k.ry)*4,1,k.z+Math.cos(k.ry)*4);
  place=1;let n=1;for(const r of G.others()){n++;if((r.d.p||-9)>k.prog)place++}
  eT-=dt;if(eT<=0){eT=.25;G.hud(`Giro ${Math.min(LAPS,lap+1)}/${LAPS} · Posizione ${place}/${n} · ${Math.round(Math.abs(k.v)*3.6)} km/h${off?' · fuori pista!':''}<br><small>W/S acceleri · A/D sterzi · Shift boost · E banana · R riparti dopo il traguardo</small>`)}});
+Chars.cast(G,{mode:'cheer',cheerR:14,spots:[0.4,1.6,2.9,4.1,5.0,5.9].map(a=>[73*Math.cos(a),73*Math.sin(a)])});
 G.start();G.hint('');
 </script></body></html>
