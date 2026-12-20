@@ -1,8 +1,8 @@
 <!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Creative-ity</title></head><body>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="../core/net.js?v=5"></script><script src="../core/profile.js?v=5"></script><script src="../core/characters.js?v=5"></script><script src="../core/game.js?v=5"></script><script src="../core/chat.js?v=5" data-game="creativity"></script>
+<script src="../core/net.js?v=6"></script><script src="../core/profile.js?v=6"></script><script src="../core/characters.js?v=6"></script><script src="../core/game.js?v=6"></script><script src="../core/chat.js?v=6" data-game="creativity"></script>
 <script>
-const G=Game.create({room:'creativity',sky:0x8fd3ff,help:'Clic per giocare · WASD vola · Spazio su · Shift giù · Clic sx piazza · Clic dx rimuovi · 1-8 colore · Invio chat · F colpisci NPC · X elimina il tuo NPC'}),T=G.T,me=G.me,P=G.P;
+const G=Game.create({touch:[{t:'⬆',k:'Space'},{t:'⬇',k:'ShiftLeft'},{t:'🧱',f:()=>G.onClick(0)},{t:'⛏',f:()=>G.onClick(2)},{t:'🎨',f:()=>{sel=(sel+1)%8;hudUpdate()}}],room:'creativity',sky:0x8fd3ff,help:'Clic per giocare · WASD vola · Spazio su · Shift giù · Clic sx piazza · Clic dx rimuovi · 1-8 colore · Invio chat · F colpisci NPC · X elimina il tuo NPC'}),T=G.T,me=G.me,P=G.P;
 const COLS=[0xe03131,0xf08c00,0xffd43b,0x2f9e44,0x1c7ed6,0x7048e8,0xf1f3f5,0x343a40],geo=new T.BoxGeometry(1,1,1),MS=COLS.map(c=>G.mat(c));
 G.floor(600,0x7cbf6a);const gr=new T.GridHelper(120,120,0x000000,0x000000);gr.material.opacity=.12;gr.material.transparent=true;gr.position.y=.01;G.S.add(gr);
 const W=new Map(),L=100,MAXB=6000;let sel=0,pitch=.3,count=0;

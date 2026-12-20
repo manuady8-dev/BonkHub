@@ -50,7 +50,10 @@ function link(name){if(links[name])return links[name];
    const h=L.chs[env.c||''];if(h)h.recv(env)};
   L.iv=setInterval(()=>{const n=Date.now();for(const id in L.seen)if(n-L.seen[id]>EXPIRE)L.drop(id);
    for(const c in L.chs){const h=L.chs[c];if(h.has()&&n-h.lastP>BEAT*.75)h.sendP()}},1000);
-  addLocal(L);for(const k of['nostr','torrent','mqtt'])addP2P(L,k);
+  addLocal(L);addP2P(L,'nostr');
+  // le altre reti partono scaglionate, per non appesantire tablet/telefoni all'avvio; MQTT solo se nessuno è stato trovato
+  setTimeout(()=>addP2P(L,'torrent'),1500);
+  setTimeout(()=>{if(!L.dead&&!L.tr.some(t=>t.n!=='local'&&t.up()>0))addP2P(L,'mqtt')},6000);
   return L}
 
 addEventListener('pagehide',()=>{for(const n in links){const L=links[n];L.send({t:'_bye'})}});

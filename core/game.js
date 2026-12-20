@@ -91,8 +91,23 @@ addEventListener('keydown',e=>{G.keys[e.code]=1;if(e.code==='Space'&&e.target===
 addEventListener('blur',()=>G.keys={});
 document.addEventListener('pointerlockchange',()=>G.locked=document.pointerLockElement===cv);
 document.addEventListener('mousemove',e=>{if(G.locked){G.mdx+=e.movementX;G.mdy+=e.movementY}});
-cv.addEventListener('mousedown',e=>{if(!G.locked){cv.requestPointerLock&&cv.requestPointerLock();return}G.onClick&&G.onClick(e.button)});
+cv.addEventListener('mousedown',e=>{if(G.touch)return;if(!G.locked){cv.requestPointerLock&&cv.requestPointerLock();return}G.onClick&&G.onClick(e.button)});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
+// --- touch (tablet/telefono): joystick a sinistra, trascina a destra per la camera, pulsanti azione a destra in basso
+G.touch=('ontouchstart' in window)||navigator.maxTouchPoints>0;
+if(G.touch){G.locked=true;
+ const st=document.createElement('style');st.textContent='html,body{touch-action:none;overscroll-behavior:none}.tb{position:fixed;width:66px;height:66px;border-radius:50%;border:3px solid #fff;background:#0008;color:#fff;font:700 28px system-ui;display:flex;align-items:center;justify-content:center;z-index:9;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}.tb.on{background:#ffb703cc}#jr,#jk{position:fixed;border-radius:50%;z-index:8;pointer-events:none;display:none}#jr{width:120px;height:120px;margin:-60px 0 0 -60px;border:3px solid #fff9;background:#fff3}#jk{width:54px;height:54px;margin:-27px 0 0 -27px;background:#fffd}';
+ const jr=document.createElement('div'),jk=document.createElement('div');jr.id='jr';jk.id='jk';document.head.appendChild(st);document.body.append(jr,jk);
+ let jid=null,jo=null,cid=null,cx=0,cy=0;const setK=(c,v)=>{G.keys[c]=v?1:0};
+ const joy=(x,y)=>{let dx=(x-jo.x)/55,dy=(y-jo.y)/55;const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l}jk.style.left=(jo.x+dx*55)+'px';jk.style.top=(jo.y+dy*55)+'px';setK('KeyW',dy<-.3);setK('KeyS',dy>.3);setK('KeyA',dx<-.3);setK('KeyD',dx>.3)};
+ const stop=()=>{jid=null;jr.style.display=jk.style.display='none';for(const c of['KeyW','KeyS','KeyA','KeyD'])setK(c,0)};
+ cv.addEventListener('touchstart',e=>{e.preventDefault();for(const t of e.changedTouches){if(t.clientX<innerWidth*.45&&jid===null){jid=t.identifier;jo={x:t.clientX,y:t.clientY};jr.style.left=jk.style.left=t.clientX+'px';jr.style.top=jk.style.top=t.clientY+'px';jr.style.display=jk.style.display='block'}else if(cid===null){cid=t.identifier;cx=t.clientX;cy=t.clientY}}},{passive:false});
+ cv.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches){if(t.identifier===jid)joy(t.clientX,t.clientY);else if(t.identifier===cid){G.mdx+=(t.clientX-cx)*1.3;G.mdy+=(t.clientY-cy)*1.3;cx=t.clientX;cy=t.clientY}}},{passive:false});
+ const end=e=>{for(const t of e.changedTouches){if(t.identifier===jid)stop();if(t.identifier===cid)cid=null}};cv.addEventListener('touchend',end);cv.addEventListener('touchcancel',end);
+ const BT=o.touch||[{t:'⤒',k:'Space'},{t:'👊',f:()=>G.onClick&&G.onClick(0)}];
+ BT.forEach((b,i)=>{const d=document.createElement('div');d.className='tb';d.textContent=b.t;d.style.right=(16+(i%2)*78)+'px';d.style.bottom=(16+Math.floor(i/2)*78)+'px';document.body.appendChild(d);
+  d.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();d.classList.add('on');if(b.k)setK(b.k,1);if(b.f)b.f()},{passive:false});
+  const up=e=>{e.preventDefault();d.classList.remove('on');if(b.k)setK(b.k,0)};d.addEventListener('touchend',up,{passive:false});d.addEventListener('touchcancel',up,{passive:false})})}
 // collisioni
 const hit=(x,y,z)=>{for(const s of G.solids)if(x+.4>s.a[0]&&x-.4<s.b[0]&&z+.4>s.a[2]&&z-.4<s.b[2]&&y+1.8>s.a[1]+.01&&y<s.b[1]-.01)return s;return null};
 G.walk=(dt,speed,jump,blocked)=>{const m=G.me;if(!blocked){m.cy-=G.mdx*.0025;m.cp=Math.max(-.3,Math.min(1.1,m.cp+G.mdy*.0025))}G.mdx=G.mdy=0;

@@ -1,6 +1,6 @@
 <!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bonki-Cart</title></head><body>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="../core/net.js?v=5"></script><script src="../core/profile.js?v=5"></script><script src="../core/characters.js?v=5"></script><script src="../core/game.js?v=5"></script><script src="../core/chat.js?v=5" data-game="bonkicart"></script>
+<script src="../core/net.js?v=6"></script><script src="../core/profile.js?v=6"></script><script src="../core/characters.js?v=6"></script><script src="../core/game.js?v=6"></script><script src="../core/chat.js?v=6" data-game="bonkicart"></script>
 <script>
 const T=THREE,TAU=Math.PI*2,RC=60,HW=9,LAPS=3,CO=[0xe03131,0x1c7ed6,0xf08c00,0x7048e8,0x2f9e44,0xf783ac];
 const col=CO[Math.floor(Math.random()*CO.length)];
@@ -9,7 +9,7 @@ function kart(c,name,hat,sk,gl,cl){const g=new T.Group(),sh=new T.MeshLambertMat
  b(1.7,.6,2.8,sh,0,.65,0);{const dr=G.avatar(null,'',hat,sk|0,{glove:gl});dr.children.pop();dr.userData.sit=1;dr.scale.setScalar(.72);dr.position.set(0,.55,-.35);g.add(dr)}
  for(const [x,z] of [[-.95,-1],[.95,-1],[-.95,1],[.95,1]]){const w=new T.Mesh(new T.CylinderGeometry(.4,.4,.35,12),dk);w.rotation.z=Math.PI/2;w.position.set(x,.4,z);g.add(w)}
  const s=G.avatar(0,name,0,0,{cl}).children.pop();s.position.y=2.6;g.add(s);g.userData.sh=sh;g.userData.kart=1;g.userData.tint=q=>sh.color.set(q);return g}
-const G=Game.create({room:'bonkicart',sky:0x7ec8ff,limit:300,nolock:1,makeRemote:d=>kart(d.c||0xcccccc,d.n,d.ht|0,d.sk|0,d.gl,d.cl)});
+const G=Game.create({room:'bonkicart',sky:0x7ec8ff,limit:300,nolock:1,touch:[{t:'⚡',k:'ShiftLeft'},{t:'🍌',k:'KeyE'},{t:'↺',k:'KeyR'}],makeRemote:d=>kart(d.c||0xcccccc,d.n,d.ht|0,d.sk|0,d.gl,d.cl)});
 G.floor(700,0x3f9b3f);
 const ring=(a,b,c,y)=>{const m=new T.Mesh(new T.RingGeometry(a,b,72),G.mat(c));m.rotation.x=-Math.PI/2;m.position.y=y;G.S.add(m)};
 ring(RC-HW,RC+HW,0x555a63,.03);ring(RC-HW-.7,RC-HW,0xe03131,.04);ring(RC+HW,RC+HW+.7,0xe03131,.04);
