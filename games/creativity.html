@@ -1,0 +1,119 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Creative-ity</title></head><body>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../core/net.js"></script><script src="../core/profile.js"></script><script src="../core/game.js"></script><script src="../core/chat.js" data-game="creativity"></script>
+<script>
+const G=Game.create({room:'creativity',sky:0x8fd3ff,help:'Clic per giocare · WASD vola · Spazio su · Shift giù · Clic sx piazza · Clic dx rimuovi · 1-8 colore · Invio chat · F colpisci NPC · X elimina il tuo NPC'}),T=G.T,me=G.me,P=G.P;
+const COLS=[0xe03131,0xf08c00,0xffd43b,0x2f9e44,0x1c7ed6,0x7048e8,0xf1f3f5,0x343a40],geo=new T.BoxGeometry(1,1,1),MS=COLS.map(c=>G.mat(c));
+G.floor(600,0x7cbf6a);const gr=new T.GridHelper(120,120,0x000000,0x000000);gr.material.opacity=.12;gr.material.transparent=true;gr.position.y=.01;G.S.add(gr);
+const W=new Map(),L=100,MAXB=6000;let sel=0,pitch=.3,count=0;
+function setB(x,y,z,c){x=Math.floor(x);y=Math.floor(y);z=Math.floor(z);c=Math.floor(c);if(!(Math.abs(x)<=L&&Math.abs(z)<=L&&y>=0&&y<=60&&c>=-1&&c<8))return;
+ const k=x+','+y+','+z,o=W.get(k);if(o){G.S.remove(o.m);W.delete(k)}if(c<0||W.size>=MAXB)return;
+ const m=new T.Mesh(geo,MS[c]);m.position.set(x+.5,y+.5,z+.5);G.S.add(m);W.set(k,{m,c})}
+const put=(x,y,z,c)=>{setB(x,y,z,c);G.emit('b',{k:[Math.floor(x),Math.floor(y),Math.floor(z)],c})};
+G.on('b',m=>{const d=m.data;if(d&&Array.isArray(d.k))setB(+d.k[0],+d.k[1],+d.k[2],+d.c)});
+G.on('bulk',m=>{const d=m.data;if(d&&Array.isArray(d.b))for(const a of d.b.slice(0,MAXB))if(Array.isArray(a))setB(+a[0],+a[1],+a[2],+a[3])});
+const dump=()=>[...W].map(([k,o])=>[...k.split(',').map(Number),o.c]);
+let lastN=1;G.onPeers=()=>{if(G.count>lastN&&G.isHost()&&W.size)G.emit('bulk',{b:dump()});lastN=G.count};
+me.g=G.avatar(0xffffff,P.name);G.S.add(me.g);me.x=0;me.z=8;me.y=2;
+const gh=new T.Mesh(geo,new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.35}));gh.scale.setScalar(1.02);G.S.add(gh);
+const dirv=()=>new T.Vector3(Math.sin(me.cy)*Math.cos(pitch),-Math.sin(pitch),Math.cos(me.cy)*Math.cos(pitch));
+function ray(){const o=G.C.position,d=dirv();let prev=null;for(let t=.2;t<14;t+=.05){const x=Math.floor(o.x+d.x*t),y=Math.floor(o.y+d.y*t),z=Math.floor(o.z+d.z*t);
+ if(y<0||W.has(x+','+y+','+z))return{hit:[x,y,z],prev};if(!prev||prev[0]!==x||prev[1]!==y||prev[2]!==z)prev=[x,y,z]}return{hit:null,prev:null}}
+G.onClick=b=>{const r=ray();if(b===0&&r.prev)put(r.prev[0],r.prev[1],r.prev[2],sel);else if(b===2&&r.hit&&r.hit[1]>=0)put(r.hit[0],r.hit[1],r.hit[2],-1)};
+const hudUpdate=()=>G.hud(COLS.map((c,i)=>`<span style="display:inline-block;width:22px;height:22px;margin:2px;border-radius:4px;background:#${c.toString(16).padStart(6,'0')};border:3px solid ${i===sel?'#fff':'transparent'}"></span>`).join('')+`<br><small>${W.size} blocchi · ${G.count} builder · ${NP.size} NPC</small>${feedHtml()}`);
+let hT=0;
+G.ups.push(dt=>{for(let i=0;i<8;i++)if(G.keys['Digit'+(i+1)]&&sel!==i){sel=i;hudUpdate()}
+ me.cy-=G.mdx*.0025;pitch=Math.max(-1.5,Math.min(1.5,pitch+G.mdy*.0025));G.mdx=G.mdy=0;
+ const fw=(G.keys.KeyW|0)-(G.keys.KeyS|0),rt=(G.keys.KeyD|0)-(G.keys.KeyA|0),up=(G.keys.Space|0)-((G.keys.ShiftLeft|0)),sp=12*dt,fx=Math.sin(me.cy),fz=Math.cos(me.cy);
+ me.x+=(fx*fw-fz*rt)*sp;me.z+=(fz*fw+fx*rt)*sp;me.y=Math.max(0,Math.min(60,me.y+up*sp));me.x=Math.max(-L,Math.min(L,me.x));me.z=Math.max(-L,Math.min(L,me.z));me.ry=me.cy;
+ me.g.position.set(me.x,me.y-1.6,me.z);me.g.rotation.y=me.cy;me.g.visible=false;G.extra.y=me.y-1.6;
+ G.C.position.set(me.x,me.y,me.z);G.C.lookAt(me.x+fx*Math.cos(pitch),me.y-Math.sin(pitch),me.z+fz*Math.cos(pitch));
+ const r=ray();gh.visible=!!r.prev&&G.locked;if(r.prev){gh.position.set(r.prev[0]+.5,r.prev[1]+.5,r.prev[2]+.5);gh.material.color.set(COLS[sel])}
+ hT-=dt;if(hT<=0){hT=.5;hudUpdate()}});
+// ---- NPC: simulati da chi li crea, mostrati a tutti
+const NP=new Map(),feed=[],esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');let npSeq=0,npT=0,pCd=0;
+const ci=(v,d)=>{v=Math.floor(+v);return v>=0&&v<8?v:d},cl=(v,a,b,d)=>{v=+v;return v==null||!isFinite(v)?d:Math.max(a,Math.min(b,v))};
+const oid=()=>G.room?G.room.id:'me',addFeed=t=>{feed.push([t,performance.now()]);if(feed.length>6)feed.shift()};
+function feedHtml(){const n=performance.now();return feed.filter(f=>n-f[1]<7000).map(f=>'<br><small>'+esc(f[0])+'</small>').join('')}
+function groundAt(x,z,fy){for(let y=Math.min(60,Math.floor(fy)+2);y>=0;y--)if(W.has(Math.floor(x)+','+y+','+Math.floor(z)))return y+1;return 0}
+const pub=q=>({id:q.id,name:q.nm,x:q.x,y:q.y,z:q.z,hp:q.hp,team:q.tm});
+function mkLabel(){const c=document.createElement('canvas');c.width=256;c.height=128;const t=new T.CanvasTexture(c),s=new T.Sprite(new T.SpriteMaterial({map:t,depthTest:false}));s.scale.set(2.4,1.2,1);s.position.y=2.9;
+ s.userData.draw=(nm,hp,mh,say)=>{const x=c.getContext('2d');x.clearRect(0,0,256,128);x.textAlign='center';x.lineWidth=5;x.strokeStyle='#000';x.fillStyle='#fff';
+  if(say){x.font='italic 24px system-ui';x.strokeText(say,128,30);x.fillText(say,128,30)}
+  x.font='bold 30px system-ui';x.strokeText(nm,128,72);x.fillText(nm,128,72);x.fillStyle='#000a';x.fillRect(28,86,200,16);
+  const r=Math.max(0,hp/mh);x.fillStyle=r>.5?'#51cf66':r>.25?'#fcc419':'#ff6b6b';x.fillRect(30,88,196*r,12);t.needsUpdate=true};return s}
+function mkNpc(o){const g=G.avatar(COLS[o.c%8],'',0);g.children.pop();
+ const an=new T.Mesh(new T.BoxGeometry(.06,.35,.06),G.mat(0xaaaaaa));an.position.y=2.4;g.add(an);const bl=new T.Mesh(new T.SphereGeometry(.1,8,6),G.mat(0xff3b3b));bl.position.y=2.6;g.add(bl);
+ const lb=mkLabel();g.add(lb);G.S.add(g);Object.assign(o,{g,lb,sh:g.userData.sh,ra:g.userData.ra,key:''});NP.set(o.id,o);return o}
+const BH=['idle','wander','follow','guard','attack'];
+function spawnNpc(o){let k=0;NP.forEach(q=>{if(q.mine)k++});if(k>=15)throw Error('Massimo 15 NPC per giocatore');
+ const x=cl(o.x,-L,L,me.x+Math.sin(me.cy)*5),z=cl(o.z,-L,L,me.z+Math.cos(me.cy)*5),th=typeof o.think==='function'?o.think:null,hp=cl(o.hp,10,500,100);
+ const n=mkNpc({id:oid()+'-'+(++npSeq),mine:1,nm:String(o.name==null?'Bot':o.name).slice(0,12),c:ci(o.color,0),tm:ci(o.team,0),hp,mhp:hp,dmg:cl(o.dmg,1,50,10),sp:cl(o.speed,1,8,4),
+  bh:BH.includes(o.behavior)?o.behavior:(th?'idle':'wander'),x,z,y:o.y==null?groundAt(x,z,60):Math.max(0,+o.y||0),ry:0,vy:0,cd:Math.random()*.8,th:0,wt:0,atk:0,goto:null,hit:null,say:'',think:th,gs:.6,hx:x,hz:z});return n.id}
+const A={npc:o=>spawnNpc(o||{}),npcKill:id=>{const n=NP.get(id);if(n&&n.mine)n.hp=0},npcs:()=>[...NP.values()].filter(n=>n.mine).map(n=>Object.assign(pub(n),{behavior:n.bh})),
+ npcSet:(id,o)=>{const n=NP.get(id);if(!n||!n.mine||!o)return false;if(o.name!=null)n.nm=String(o.name).slice(0,12);if(o.color!=null)n.c=ci(o.color,n.c);if(o.team!=null)n.tm=ci(o.team,n.tm);
+  if(o.hp!=null){n.hp=cl(o.hp,1,500,n.hp);n.mhp=Math.max(n.mhp,n.hp)}if(o.dmg!=null)n.dmg=cl(o.dmg,1,50,n.dmg);if(o.speed!=null)n.sp=cl(o.speed,1,8,n.sp);
+  if(BH.includes(o.behavior))n.bh=o.behavior;if(typeof o.think==='function')n.think=o.think;if(o.say!=null)n.say=String(o.say).slice(0,22);
+  if(o.x!=null)n.x=cl(o.x,-L,L,n.x);if(o.z!=null)n.z=cl(o.z,-L,L,n.z);if(o.y!=null)n.y=cl(o.y,0,60,n.y);return true}};
+function enemiesOf(n,r){const a=[];NP.forEach(q=>{if(q!==n&&q.hp>0&&q.tm!==n.tm){const d=Math.hypot(q.x-n.x,q.z-n.z);if(d<=r&&Math.abs(q.y-n.y)<4)a.push([d,q])}});return a.sort((p,q)=>p[0]-q[0])}
+const TW={enemies:(v,r)=>{const n=NP.get(v&&v.id);return n?enemiesOf(n,cl(r,1,80,20)).map(e=>pub(e[1])):[]},player:()=>({x:me.x,z:me.z}),time:()=>G.t,rand:(a,b)=>a+Math.floor(Math.random()*(b-a+1))};
+function userThink(n){const v={id:n.id,name:n.nm,x:n.x,y:n.y,z:n.z,hp:n.hp,team:n.tm,say:n.say,goto:n.goto,hit:n.hit,home:[n.hx,n.hz]};
+ try{n.think(v,TW)}catch(e){n.think=null;n.say='errore';addFeed('⚠️ '+n.nm+': '+e.message);return}
+ n.goto=Array.isArray(v.goto)&&isFinite(+v.goto[0])&&isFinite(+v.goto[1])?[+v.goto[0],+v.goto[1]]:null;n.hit=typeof v.hit==='string'?v.hit:null;n.say=String(v.say||'').slice(0,22)}
+function brain(n,dt){n.th-=dt;n.wt-=dt;
+ if(n.th<=0){n.th=.2;const B=n.bh,ar=B==='attack'?40:B==='guard'?8:B==='follow'?4:0;let go=n.goto,hit=null,gs=.6;const e=ar?enemiesOf(n,ar)[0]:null;
+  if(e){go=[e[1].x,e[1].z];gs=1.4;if(e[0]<2)hit=e[1].id}
+  else if(B==='follow'){go=Math.hypot(me.x-n.x,me.z-n.z)>3.5?[me.x,me.z]:null;gs=3}
+  else if(B==='guard'){go=Math.hypot(n.hx-n.x,n.hz-n.z)>2?[n.hx,n.hz]:null}
+  else if(B==='wander'&&(!go||n.wt<=0)){go=Math.random()<.6?[n.x+(Math.random()-.5)*12,n.z+(Math.random()-.5)*12]:null;n.wt=2+Math.random()*3}
+  else if(B==='idle'&&!n.think)go=null;
+  n.goto=go;n.hit=hit;n.gs=gs;if(n.think)userThink(n)}
+ n.cd-=dt;if(n.hit&&n.cd<=0){const t=NP.get(n.hit);if(t&&t.hp>0&&Math.hypot(t.x-n.x,t.z-n.z)<2.3){n.cd=.8;n.atk=.25;n.ry=Math.atan2(t.x-n.x,t.z-n.z);const dm=n.dmg*(.8+Math.random()*.4);if(t.mine)t.hp-=dm;else G.emit('nh',{id:t.id,d:dm,by:n.id})}}}
+function moveNpc(n,dt){if(n.goto){const dx=n.goto[0]-n.x,dz=n.goto[1]-n.z,d=Math.hypot(dx,dz);
+  if(d>n.gs){const st=Math.min(d-n.gs+.01,n.sp*(n.bh==='wander'?.6:1)*dt),ux=dx/d,uz=dz/d;n.ry=Math.atan2(ux,uz);let moved=0;
+   for(const [px,pz] of [[n.x+ux*st,n.z+uz*st],[n.x+ux*st,n.z],[n.x,n.z+uz*st]]){const g=groundAt(px,pz,n.y);if(g<=n.y+1.05){n.x=px;n.z=pz;if(g>n.y)n.y=g;moved=1;break}}
+   if(!moved&&n.bh==='wander')n.goto=null}
+  else if(n.bh==='wander')n.goto=null}
+ const gd=groundAt(n.x,n.z,n.y);n.vy-=30*dt;n.y+=n.vy*dt;if(n.y<=gd){n.y=gd;n.vy=0}n.x=cl(n.x,-L,L,0);n.z=cl(n.z,-L,L,0)}
+function npcStep(dt){const now=performance.now();pCd-=dt;
+ for(const n of [...NP.values()]){
+  if(n.mine){brain(n,dt);moveNpc(n,dt);if(n.hp<=0){NP.delete(n.id);G.S.remove(n.g);G.emit('nx',{id:n.id,nm:n.nm});addFeed('💀 '+n.nm+' è stato sconfitto');continue}}
+  else{if(now-n.last>2500){NP.delete(n.id);G.S.remove(n.g);continue}const k=Math.min(1,dt*12);n.x+=(n.tx-n.x)*k;n.y+=(n.ty-n.y)*k;n.z+=(n.tz-n.z)*k;let a=n.tr-n.ry;a=Math.atan2(Math.sin(a),Math.cos(a));n.ry+=a*k}
+  n.g.position.set(n.x,n.y,n.z);n.g.rotation.y=n.ry;n.ra.rotation.x=n.atk>0?-1.7:0;n.atk-=dt;n.sh.color.set(COLS[n.c%8]);
+  const key=n.nm+'|'+Math.ceil(n.hp)+'|'+n.mhp+'|'+n.say;if(key!==n.key){n.key=key;n.lb.userData.draw(n.nm,n.hp,n.mhp,n.say)}}
+ npT-=dt;if(npT<=0){npT=.1;const a=[];NP.forEach(n=>{if(n.mine)a.push([n.id,+n.x.toFixed(2),+n.y.toFixed(2),+n.z.toFixed(2),+n.ry.toFixed(2),Math.ceil(n.hp),n.mhp,n.tm,n.c,n.nm,n.say,n.atk>0?1:0])});if(a.length)G.emit('ns',{a})}}
+G.on('ns',m=>{const d=m.data;if(!d||!Array.isArray(d.a))return;const pre=m.peer+'-',now=performance.now();
+ for(const e of d.a.slice(0,20)){if(!Array.isArray(e)||typeof e[0]!=='string'||!e[0].startsWith(pre))continue;let n=NP.get(e[0]);
+  if(!n){if(NP.size>=80)continue;n=mkNpc({id:e[0],mine:0,c:ci(e[8],0),x:+e[1]||0,y:+e[2]||0,z:+e[3]||0,ry:+e[4]||0,tx:0,ty:0,tz:0,tr:0,last:now,nm:'',hp:1,mhp:1,tm:0,say:'',atk:0})}
+  Object.assign(n,{tx:+e[1]||0,ty:+e[2]||0,tz:+e[3]||0,tr:+e[4]||0,hp:+e[5]||0,mhp:Math.max(1,+e[6]||1),tm:ci(e[7],0),c:ci(e[8],0),nm:String(e[9]||'').slice(0,12),say:String(e[10]||'').slice(0,22),last:now});if(e[11])n.atk=.25}});
+G.on('nx',m=>{const d=m.data;if(!d||typeof d.id!=='string'||!d.id.startsWith(m.peer+'-'))return;const n=NP.get(d.id);if(n&&!n.mine){G.S.remove(n.g);NP.delete(n.id);addFeed('💀 '+String(d.nm||'').slice(0,12)+' è stato sconfitto')}});
+G.on('nh',m=>{const d=m.data;if(!d||typeof d.id!=='string')return;const n=NP.get(d.id);if(n&&n.mine)n.hp-=Math.max(0,Math.min(60,+d.d||0))});
+function aimNpc(mt){const o=G.C.position,d=dirv();let best=null,bt=mt;NP.forEach(n=>{const vx=n.x-o.x,vy=n.y+1-o.y,vz=n.z-o.z,t=vx*d.x+vy*d.y+vz*d.z;if(t<.5||t>bt)return;if(vx*vx+vy*vy+vz*vz-t*t<1){best=n;bt=t}});return best}
+G.ups.push(dt=>{npcStep(dt);
+ if(G.locked&&G.keys.KeyF&&pCd<=0){pCd=.4;const n=aimNpc(14);if(n){if(n.mine)n.hp-=12;else G.emit('nh',{id:n.id,d:12,by:'p'})}}
+ if(G.locked&&G.keys.KeyX){G.keys.KeyX=0;const n=aimNpc(14);if(n&&n.mine)n.hp=0;else if(n)G.msg('Non è un tuo NPC',900)}});
+// pannello script
+const pn=document.createElement('div');pn.style.cssText='position:fixed;right:10px;top:50px;z-index:9;font:13px system-ui;text-align:right';
+pn.innerHTML='<button id="nb" style="padding:8px 12px;border:0;border-radius:10px;font-weight:800;background:#ffb703;cursor:pointer">🤖 NPC</button> <button id="sb" style="padding:8px 12px;border:0;border-radius:10px;font-weight:800;background:#ffb703;cursor:pointer">📜 Script</button><div id="npanel" style="display:none;margin-top:6px;background:#111d;padding:10px;border-radius:12px;width:min(320px,88vw);text-align:left;color:#eee"><label>Nome <input id="npn" maxlength="12" value="Bot" style="width:100%;box-sizing:border-box;user-select:text;-webkit-user-select:text"></label><br><label>Squadra <select id="npt"><option value="0">Rossa</option><option value="1">Arancione</option><option value="2">Gialla</option><option value="3">Verde</option><option value="4">Blu</option><option value="5">Viola</option><option value="6">Bianca</option><option value="7">Nera</option></select></label><br><label>Comportamento <select id="npb"><option value="wander">Passeggia</option><option value="idle">Fermo</option><option value="follow">Ti segue</option><option value="guard">Guardia</option><option value="attack">Attacca</option></select></label><br><label>HP <input id="nph" type="number" value="100" min="10" max="500" style="width:58px"></label> <label>Danno <input id="npd" type="number" value="10" min="1" max="50" style="width:50px"></label> <label>Vel <input id="nps" type="number" value="4" min="1" max="8" style="width:44px"></label><div style="margin-top:8px"><button id="npc">➕ Crea</button> <button id="npa">⚔️ Arena</button> <button id="npk">🗑️ Elimina miei</button></div><div style="font-size:12px;color:#bbb;margin-top:6px">Gli NPC di squadre diverse si combattono. F = colpisci l\'NPC che miri · X = elimina un tuo NPC. Max 15 a testa.</div></div><div id="sp" style="display:none;margin-top:6px;background:#111d;padding:10px;border-radius:12px;width:min(360px,88vw)"><textarea id="st" spellcheck="false" style="width:100%;height:170px;box-sizing:border-box;font:12px monospace;background:#000;color:#9f9;border:1px solid #555;border-radius:8px;padding:6px;user-select:text;-webkit-user-select:text"></textarea><div style="color:#ccc;text-align:left;margin:4px 0;font-size:12px">block(x,y,z,colore 0-7) · remove(x,y,z) · fill(x1,y1,z1,x2,y2,z2,colore) · me() · rand(a,b)<br>npc({name,color,team,hp,dmg,speed,behavior,think}) · npcSet(id,{...}) · npcKill(id) · npcs()<br>behavior: idle, wander, follow, guard, attack</div><button id="sr">▶ Esegui</button> <button id="ss">💾 Salva</button> <button id="sl">📂 Carica</button><div id="se" style="color:#f88;margin-top:4px"></div></div>';
+document.body.appendChild(pn);
+const $=i=>document.getElementById(i),st=$('st');st.value='// Esempio: torre colorata\nconst p = me();\nfor (let i = 0; i < 12; i++) block(p.x + 3, i, p.z, i % 8);\n';
+$('sb').onclick=()=>{const o=$('sp').style.display==='none';$('sp').style.display=o?'block':'none';if(o){document.exitPointerLock&&document.exitPointerLock();G.keys={}}};
+st.addEventListener('keydown',e=>e.stopPropagation());st.addEventListener('keyup',e=>e.stopPropagation());
+$('sr').onclick=()=>{let n=0;const cnt=()=>{if(++n>3000)throw Error('Troppi blocchi (max 3000 per esecuzione)')};
+ const api={block:(x,y,z,c=0)=>{cnt();put(x,y,z,c)},remove:(x,y,z)=>{cnt();put(x,y,z,-1)},fill:(a,b,c,d,e,f,col=0)=>{for(let x=Math.min(a,d);x<=Math.max(a,d);x++)for(let y=Math.min(b,e);y<=Math.max(b,e);y++)for(let z=Math.min(c,f);z<=Math.max(c,f);z++){cnt();put(x,y,z,col)}},
+  me:()=>({x:Math.floor(me.x),y:Math.max(0,Math.floor(me.y-1.6)),z:Math.floor(me.z)}),rand:(a,b)=>a+Math.floor(Math.random()*(b-a+1))};
+ try{new Function('block','remove','fill','me','rand','npc','npcSet','npcKill','npcs',st.value)(api.block,api.remove,api.fill,api.me,api.rand,A.npc,A.npcSet,A.npcKill,A.npcs);$('se').textContent=''}catch(e){$('se').textContent='Errore: '+e.message}};
+$('ss').onclick=()=>{try{localStorage.setItem('creativity_world',JSON.stringify(dump()));$('se').style.color='#9f9';$('se').textContent='Salvato ('+W.size+' blocchi)'}catch(e){$('se').textContent='Salvataggio non riuscito'}};
+$('sl').onclick=()=>{try{const b=JSON.parse(localStorage.getItem('creativity_world')||'[]');for(const a of b)setB(a[0],a[1],a[2],a[3]);G.emit('bulk',{b});$('se').style.color='#9f9';$('se').textContent='Caricato '+b.length+' blocchi'}catch(e){$('se').textContent='Caricamento non riuscito'}};
+// ---- pannello NPC
+{const P2=$('npanel'),sb0=$('sb').onclick;
+$('nb').onclick=()=>{const o=P2.style.display==='none';P2.style.display=o?'block':'none';$('sp').style.display='none';if(o){document.exitPointerLock&&document.exitPointerLock();G.keys={}}};
+$('sb').onclick=()=>{P2.style.display='none';sb0()};
+P2.addEventListener('keydown',e=>e.stopPropagation());P2.addEventListener('keyup',e=>e.stopPropagation());
+const spot=()=>{const r=ray(),d=dirv();return r.prev?{x:r.prev[0]+.5,z:r.prev[2]+.5,y:r.prev[1]}:{x:me.x+d.x*6,z:me.z+d.z*6}};
+const run=f=>{try{f()}catch(e){G.msg(e.message,1500)}};
+$('npc').onclick=()=>run(()=>{const s=spot(),t=+$('npt').value;A.npc({name:$('npn').value||'Bot',color:t,team:t,behavior:$('npb').value,hp:+$('nph').value,dmg:+$('npd').value,speed:+$('nps').value,x:s.x,y:s.y,z:s.z})});
+$('npa').onclick=()=>run(()=>{const s=spot(),mk=(x,z,t,nm)=>A.npc({name:nm,color:t,team:t,behavior:'attack',hp:80,dmg:8,speed:4,x:s.x+x,y:s.y,z:s.z+z});for(let i=0;i<4;i++){mk(-9,(i-1.5)*2.5,0,'Rosso'+(i+1));mk(9,(i-1.5)*2.5,4,'Blu'+(i+1))}});
+$('npk').onclick=()=>NP.forEach(n=>{if(n.mine)n.hp=0})}
+G.start();
+</script></body></html>
