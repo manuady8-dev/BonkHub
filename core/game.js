@@ -110,7 +110,7 @@ G.sync=()=>{const ids={};for(const p of G.room.peers()){if(p.isMe||!p.presence||
  for(const id in G.remotes)if(!ids[id]){S.remove(G.remotes[id].g);const r=G.remotes[id];delete G.remotes[id];G.onLeave&&G.onLeave(r)}
  G.count=1+Object.keys(G.remotes).length;G.onPeers&&G.onPeers()};
 G.count=1;
-Net.use(o.room).then(r=>{G.room=r;hs.forEach(h=>r.on(h[0],h[1]));r.onPeers(G.sync);r.presence(pres());setInterval(()=>r.presence(pres()),80);G.sync();G.onReady&&G.onReady()}).catch(()=>G.msg('Offline: multiplayer non disponibile',4000));
+Net.use(o.room).then(r=>{G.room=r;hs.forEach(h=>r.on(h[0],h[1]));r.onPeers(G.sync);r.presence(pres());setInterval(()=>r.presence(pres()),80);G.sync();G.onReady&&G.onReady()}).catch(e=>{console.error(e);G.msg('Multiplayer non disponibile: '+String(e&&e.message||e).slice(0,70),6000)});
 // loop
 let last=performance.now();
 const loop=now=>{requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;G.t+=dt;

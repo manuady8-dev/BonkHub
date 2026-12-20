@@ -8,7 +8,7 @@ const box=document.createElement('div');box.id='hc';box.innerHTML='<div id="hcl"
 const home=document.createElement('a');home.id='hh';home.href='../index.html';home.textContent='🏠 Home';document.body.appendChild(home);
 const log=box.querySelector('#hcl'),inp=box.querySelector('#hci');
 const add=(n,t)=>{const d=document.createElement('div');d.textContent=n+': '+t;log.appendChild(d);while(log.children.length>6)log.firstChild.remove();setTimeout(()=>d.remove(),20000)};
-let room=null;Net.use('chat-'+game).then(r=>{room=r;r.on('c',m=>{const d=m.data;if(d&&typeof d.n==='string'&&typeof d.t==='string')add(d.n.slice(0,16),d.t.slice(0,120))})}).catch(()=>add('Chat','non disponibile (offline)'));
+let room=null;Net.use('chat-'+game).then(r=>{room=r;r.on('c',m=>{const d=m.data;if(d&&typeof d.n==='string'&&typeof d.t==='string')add(d.n.slice(0,16),d.t.slice(0,120))})}).catch(e=>{console.error(e);add('Chat','non disponibile: '+String(e&&e.message||e).slice(0,60))});
 inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){inp.style.display='none';inp.blur()}
  if(e.key==='Enter'){const t=inp.value.trim();if(t){add(pf,t);room&&room.emit('c',{n:pf,t})}inp.value='';inp.style.display='none';inp.blur()}});
 inp.addEventListener('keyup',e=>e.stopPropagation());

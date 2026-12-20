@@ -23,7 +23,7 @@ main{max-width:1000px;margin:auto;padding:16px;display:grid;gap:16px}
  <div class="pn"><h2>Giochi</h2><div id="games"></div></div>
  <div class="pn"><h2>Chat della home <small id="cn" style="color:var(--mu);font-weight:400"></small></h2><div id="cl"></div><input id="ci" maxlength="120" placeholder="Scrivi un messaggio e premi Invio"></div>
 </main>
-<script src="core/net.js"></script><script src="core/profile.js"></script>
+<script src="core/net.js?v=4"></script><script src="core/profile.js?v=4"></script>
 <script>
 const $=id=>document.getElementById(id),P=Profile.get();
 const GAMES=[
@@ -37,6 +37,6 @@ $('nm').value=P.name;$('nm').onchange=()=>{P.name=$('nm').value.replace(/[^\p{L}
 const add=(n,t)=>{const d=document.createElement('div');d.textContent=n+': '+t;$('cl').appendChild(d);$('cl').scrollTop=1e9};
 let lobby=null;
 Net.use('lobby').then(r=>{lobby=r;r.on('c',m=>{const d=m.data;if(d&&typeof d.n==='string'&&typeof d.t==='string')add(d.n.slice(0,16),d.t.slice(0,120))});
- r.onPeers(()=>{$('cn').textContent='· '+r.peers().length+' online'});r.presence({n:P.name})}).catch(()=>add('Chat','non disponibile (offline)'));
+ r.onPeers(()=>{$('cn').textContent='· '+r.peers().length+' online'});r.presence({n:P.name})}).catch(e=>{console.error(e);add('Chat','non disponibile: '+String(e&&e.message||e).slice(0,60))});
 $('ci').onkeydown=e=>{if(e.key==='Enter'&&e.target.value.trim()){const t=e.target.value.trim();add(P.name,t);lobby&&lobby.emit('c',{n:P.name,t});e.target.value=''}};
 </script></body></html>
