@@ -4,6 +4,7 @@
 
    Come funziona (più strade in parallelo, così basta che ne funzioni UNA):
    - locale: BroadcastChannel, per le schede aperte nello stesso browser (istantaneo, nessuna libreria)
+   - Firebase Realtime Database come relay (passa dal server: funziona anche con NAT/4G)
    - P2P WebRTC con Trystero, scoperta dei giocatori tramite 3 reti indipendenti: Nostr, BitTorrent tracker e MQTT
    I messaggi viaggiano su tutte le strade attive e chi riceve scarta i doppioni (id mittente + numero progressivo).
    Net.use() risponde subito: le reti P2P si agganciano in background, senza bloccare il gioco.
@@ -36,6 +37,28 @@ async function addP2P(L,kind){L.st[kind]='carico…';
    L.st[kind]='in attesa'}
   catch(e){L.st[kind]='non disponibile';console.warn('[Net] P2P '+kind+' non disponibile:',e&&e.message||e)}}
 
+
+// --- Firebase Realtime Database come relay (funziona su qualsiasi rete, anche 4G: passa dal server, niente collegamento diretto) ---
+const FB_URL='https://bonkisland-default-rtdb.europe-west1.firebasedatabase.app',FBV='10.12.2';let fbLib;
+const loadFb=()=>fbLib||(fbLib=(async()=>{
+  const [a,d]=await Promise.all([import('https://www.gstatic.com/firebasejs/'+FBV+'/firebase-app.js'),import('https://www.gstatic.com/firebasejs/'+FBV+'/firebase-database.js')]);
+  return{d,db:d.getDatabase(a.initializeApp({databaseURL:FB_URL},'hub3d'))}})());
+async function addFirebase(L){L.st.firebase='carico…';
+  try{const{d,db}=await withTimeout(loadFb(),15000);if(L.dead)return;
+   const root=d.ref(db,'hub3d/'+APP+'/'+L.name);let on=false,pend=null,lastP=0,tm=null;
+   const offC=d.onValue(d.ref(db,'.info/connected'),x=>{on=!!x.val();L.st.firebase=on?'ok':'in attesa'});
+   const put=m=>{const r=d.push(root);d.set(r,JSON.stringify(m)).catch(()=>{});setTimeout(()=>d.remove(r).catch(()=>{}),4000)};
+   const snap=await withTimeout(d.get(root),15000);let last=null;snap.forEach(c=>{last=c.key});
+   const q=last?d.query(root,d.orderByKey(),d.startAfter(last)):root;
+   const offM=d.onChildAdded(q,c=>{try{L.deliver(JSON.parse(c.val()))}catch(e){}});
+   L.tr.push({n:'firebase',up:()=>on?1:0,
+    send:m=>{if(!on)return;
+     if(m.t==='_p'&&!m.to){const w=200-(Date.now()-lastP);if(w<=0){lastP=Date.now();put(m)}else{pend=m;if(!tm)tm=setTimeout(()=>{tm=null;if(pend){lastP=Date.now();put(pend);pend=null}},w)}}
+     else put(m)},
+    close:()=>{try{offC();offM()}catch(e){}}});
+   L.st.firebase=on?'ok':'in attesa'}
+  catch(e){L.st.firebase='non disponibile';console.warn('[Net] Firebase non disponibile:',e&&e.message||e)}}
+
 function link(name){if(links[name])return links[name];
   const L=links[name]={name,seq:0,tr:[],chs:{},seen:{},dd:{},gone:{},st:{},dead:false};
   L.send=env=>{env.f=ME;env.s=++L.seq;for(const t of L.tr)t.send(env)};
@@ -50,7 +73,7 @@ function link(name){if(links[name])return links[name];
    const h=L.chs[env.c||''];if(h)h.recv(env)};
   L.iv=setInterval(()=>{const n=Date.now();for(const id in L.seen)if(n-L.seen[id]>EXPIRE)L.drop(id);
    for(const c in L.chs){const h=L.chs[c];if(h.has()&&n-h.lastP>BEAT*.75)h.sendP()}},1000);
-  addLocal(L);addP2P(L,'nostr');
+  addLocal(L);addFirebase(L);addP2P(L,'nostr');
   // le altre reti partono scaglionate, per non appesantire tablet/telefoni all'avvio; MQTT solo se nessuno è stato trovato
   setTimeout(()=>addP2P(L,'torrent'),1500);
   setTimeout(()=>{if(!L.dead&&!L.tr.some(t=>t.n!=='local'&&t.up()>0))addP2P(L,'mqtt')},6000);

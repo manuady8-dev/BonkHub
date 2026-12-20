@@ -25,7 +25,7 @@ setInterval(()=>{if(!window.Net||!Net.status)return;const s=Net.status(game),n=s
   let txt='📡 '+(n>1?n+' giocatori':'solo tu')+(up?' · online':s.peers?' · stessa scheda/browser':'');
   const allFail=Object.entries(s.st).filter(([k])=>k!=='local').every(([k,v])=>v==='non disponibile');
   if(!s.peers&&allFail)txt='⚠️ online non raggiungibile (solo stesso browser)';else if(!s.peers&&Date.now()-t0>20000&&!up)txt='📡 solo tu · nessun avversario trovato';
-  badge.textContent=txt;badge.title=st},1000);
+  if(n<2&&st)txt+=' ['+st.replace(/non disponibile/g,'KO').replace(/in attesa/g,'attesa').replace(/carico…/g,'carico')+']';badge.style.maxWidth='90vw';badge.style.pointerEvents='auto';badge.textContent=txt;badge.title=st},1000);
 inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){inp.style.display='none';inp.blur()}
  if(e.key==='Enter'){const t=inp.value.trim();if(t){add(pf,t);room&&room.emit('c',{n:pf,t})}inp.value='';inp.style.display='none';inp.blur()}});
 inp.addEventListener('keyup',e=>e.stopPropagation());
