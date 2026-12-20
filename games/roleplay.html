@@ -1,0 +1,36 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Città RP</title></head><body>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../core/net.js?v=7"></script><script src="../core/profile.js?v=7"></script><script src="../core/characters.js?v=6"></script><script src="../core/game.js?v=6"></script><script src="../core/chat.js?v=7" data-game="rp"></script>
+<script>
+const G=Game.create({room:'rp',sky:0xbfe3ff,help:'Clic per giocare · WASD muovi · Spazio salta · F interagisci · J cambia ruolo · T raggiungi un amico · Invio chat',
+ touch:[{t:'⤒',k:'Space'},{t:'🤝',f:()=>act()},{t:'🎭',f:()=>role()},{t:'👥',f:()=>tp()}]}),T=G.T,S=G.S,me=G.me,P=G.P;
+G.floor(180,0x3a3d45);me.g=G.myAvatar(P.name);S.add(me.g);me.z=14;
+let sd=7;const rn=()=>(sd=(sd*16807)%2147483647)/2147483647;
+const lbl=(t,x,y,z,s)=>{const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');g.font='bold 64px system-ui';g.textAlign='center';g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=10;g.strokeText(t,256,86);g.fillText(t,256,86);
+ const p=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c)}));p.scale.set(s*4,s,1);p.position.set(x,y,z);S.add(p)};
+let wk=0;const pay=n=>{P.coins+=n;Profile.save()};
+const SHF={bar:()=>{if(!Profile.spend(3))return G.msg('Servono 3 🪙',1500);G.msg('☕ Che buon caffè! (-3🪙)',2000)},
+ shop:()=>{if(ro===3){pay(8);return G.msg('🛒 Turno al negozio: +8🪙',2000)}if(!Profile.spend(5))return G.msg('Servono 5 🪙',1500);const g=['🧢 un cappello','🎈 un palloncino','🍕 una pizza','🎁 un regalo'];G.msg('Hai comprato '+g[Math.random()*4|0]+' (-5🪙)',2200)},
+ hosp:()=>{if(ro===2){pay(8);return G.msg('🏥 Turno in ospedale: +8🪙',2000)}G.msg('🏥 Visita gratis: sei in perfetta salute!',2200)},
+ bank:()=>{if(Date.now()<wk)return G.msg('Torna tra '+Math.ceil((wk-Date.now())/1000)+'s',1200);wk=Date.now()+20000;pay(ro===1?12:10);G.msg('🏦 Turno finito: +'+(ro===1?12:10)+'🪙',2000)}};
+const SP={'1,0':['bar','☕','Bar',0xc2255c],'-1,0':['shop','🛒','Negozio',0xf08c00],'0,-1':['hosp','🏥','Ospedale',0xf1f3f5],'0,1':['bank','🏦','Banca',0x4263eb]},SH=[],PAL=[0xe9c46a,0xf4a261,0xe76f51,0x8ecae6,0xb8c0ff,0xcdb4db,0x95d5b2,0xffafcc];
+const tree=(x,z)=>{G.box(.8,3,.8,0x6b4a2b,x,1.5,z,1);G.box(3.5,3,3.5,0x2f8f3a,x,4.5,z,1)};
+for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){const cx=i*34,cz=j*34,s=SP[i+','+j];G.box(24,.12,24,0x9097a0,cx,.06,cz);
+ if(!i&&!j){G.box(8,.8,8,0x9aa0a6,0,.4,0,1);G.box(1,3,1,0x74c0fc,0,1.5,0,1);lbl('⛲ Piazza',0,5,0,1.4)}
+ else if(Math.abs(i)===2&&Math.abs(j)===2){G.box(24,.14,24,0x56b870,cx,.07,cz);for(const[a,b]of[[-6,-6],[6,-6],[-6,6],[6,6]])tree(cx+a,cz+b)}
+ else{const w=14+(rn()*6|0),d=14+(rn()*6|0),h=s?10:7+(rn()*14|0),c=PAL[rn()*8|0];
+  G.box(w,h,d,s?s[3]:c,cx,h/2,cz,1);G.box(w+1,.6,d+1,0x444b55,cx,h+.3,cz);G.box(3.2,3.6,.4,0x3b2a1a,cx,1.8,cz+d/2+.2);
+  if(s){lbl(s[1]+' '+s[2],cx,6,cz+d/2+1,1.4);SH.push({x:cx,z:cz+d/2+2,n:s[2],ic:s[1],f:SHF[s[0]]})}}}
+const ROLES=[['🧑 Cittadino',0x37b24d],['👮 Poliziotto',0x1c7ed6],['🧑‍⚕️ Medico',0xf8f9fa],['🛒 Negoziante',0xff922b]];let ro=0;
+const role=()=>{ro=(ro+1)%4;G.extra.ro=ro;G.setColor(ROLES[ro][1]);G.msg(ROLES[ro][0],1200)};G.extra.ro=0;G.setColor(ROLES[0][1]);
+const near=()=>SH.find(s=>Math.hypot(me.x-s.x,me.z-s.z)<5);
+const act=()=>{const s=near();if(!s)return G.msg('Niente da fare qui',900);s.f()};
+const tp=()=>{const r=G.others()[0];if(!r)return G.msg('Nessun amico online',1200);me.x=r.d.x+2;me.z=r.d.z;me.y=r.d.y||0;G.msg('👥 Raggiunto '+r.d.n,1200)};
+addEventListener('keydown',e=>{if(e.target!==document.body)return;if(e.code==='KeyF')act();if(e.code==='KeyJ')role();if(e.code==='KeyT')tp()});
+Chars.cast(G,{who:['shop','phil','nonna','duck','mech','bob','phil','nonna','bob','duck','mech','shop'],area:{x0:-76,x1:76,z0:-76,z1:76}});
+let hT=0;
+G.ups.push(dt=>{G.walk(dt,8,11,false);me.g.position.set(me.x,me.y,me.z);me.g.rotation.y=me.ry;G.cam();
+ hT-=dt;if(hT<=0){hT=.25;const s=near(),fr=G.others().map(r=>r.d.n+' ('+ROLES[r.d.ro|0][0]+')');
+  G.hud('🪙 '+P.coins+' · '+ROLES[ro][0]+'<br>'+(s?'F: '+s.ic+' '+s.n:'Esplora la città!')+(fr.length?'<br>👥 '+fr.join(', '):'<br>Aspetta un amico…'))}});
+G.start();
+</script></body></html>

@@ -31,7 +31,10 @@ const GAMES=[
  {n:'Creative-ity',e:'🧱',d:'Costruisci con i blocchi e scripta quello che vuoi.',u:'games/creativity.html'},
  {n:'Murder vs Sheriff',e:'🔪',d:'Squadra rossa murder, azzurra sceriffo.',u:'games/murder-vs-sheriff.html'},
  {n:'G-angUP',e:'🤼',d:'Gang, pugni, ragdoll e meeting in piazza.',u:'games/gangup.html'},
- {n:'Bonki-Cart',e:'🏎️',d:'Come Mario Kart, ma tarocco.',u:'games/bonki-cart.html'}];
+ {n:'Bonki-Cart',e:'🏎️',d:'Come Mario Kart, ma tarocco.',u:'games/bonki-cart.html'},
+ {n:'Mine-Craft',e:'⛏️',d:'Mondo infinito a blocchi con mob, crafting e costruzioni in multiplayer.',u:'games/minecraft.html'},
+ {n:'Città RP',e:'🏙️',d:'Roleplay: esplora la città con un amico, ruoli, negozi e NPC.',u:'games/roleplay.html'},
+ {n:'Five Nights 3D',e:'🐻',d:'Sopravvivi in ufficio fino alle 6: porte, luci, telecamere e animatronics.',u:'games/fnaf.html'}];
 $('games').innerHTML=GAMES.map(g=>`<div class="card"><div class="th">${g.e}</div><div class="in"><b>${g.n}</b><p>${g.d}</p><button onclick="location.href='${g.u}'">▶ Gioca</button></div></div>`).join('');
 $('nm').value=P.name;$('nm').onchange=()=>{P.name=$('nm').value.replace(/[^\p{L}\p{N} _.!-]/gu,'').trim().slice(0,14)||P.name;$('nm').value=P.name;Profile.save()};
 const add=(n,t)=>{const d=document.createElement('div');d.textContent=n+': '+t;$('cl').appendChild(d);$('cl').scrollTop=1e9};

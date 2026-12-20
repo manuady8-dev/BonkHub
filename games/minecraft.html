@@ -1,0 +1,87 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mine-Craft</title></head><body>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../core/net.js?v=7"></script><script src="../core/profile.js?v=7"></script><script src="../core/characters.js?v=6"></script><script src="../core/game.js?v=6"></script><script src="../core/chat.js?v=7" data-game="mine"></script>
+<script>
+const G=Game.create({room:'mine',sky:0x8ecbff,help:'Clic per giocare · WASD muovi · Shift corri · Spazio salta · Clic sx rompi/attacca · Clic dx piazza · 1-5 blocco · Z assi · X spada · V mattoni · Invio chat',
+ touch:[{t:'⤒',k:'Space'},{t:'⛏',f:()=>G.onClick(0)},{t:'🧱',f:()=>G.onClick(2)},{t:'🔨',f:()=>craft()},{t:'▦',f:()=>{slot=(slot+1)%5}}]}),T=G.T,S=G.S,me=G.me;
+S.fog=new T.Fog(0x8ecbff,40,95);me.g=G.myAvatar(G.P.name);S.add(me.g);me.slash=0;
+document.body.insertAdjacentHTML('beforeend','<div style="position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;background:#fff;border:1px solid #000;border-radius:50%;z-index:8;pointer-events:none"></div>');
+const CS=16,CH=32,R=4,ch=new Map(),ms=new Map(),pend=[],mat=new T.MeshBasicMaterial({vertexColors:true}),K=(a,b)=>a+','+b;
+const hh=(x,z)=>{let h=Math.imul(x|0,374761393)+Math.imul(z|0,668265263);h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296};
+const sm=t=>t*t*(3-2*t),vn=(x,z)=>{const i=Math.floor(x),j=Math.floor(z),u=sm(x-i),v=sm(z-j);return(hh(i,j)*(1-u)+hh(i+1,j)*u)*(1-v)+(hh(i,j+1)*(1-u)+hh(i+1,j+1)*u)*v};
+const HT=(x,z)=>Math.floor(6+vn(x/50,z/50)*13+vn(x/13,z/13)*5);
+const COL={1:[0x5fbf4a,0x8b6b43],2:[0x8b6b43],3:[0x8a8f96],4:[0x6b4a2b,0x7b5330],5:[0x2f8f3a],6:[0xc89f64],7:[0xb5483a],8:[0xe6d596]},CO={};
+for(const k in COL)CO[k]=COL[k].map(h=>new T.Color(h));
+const NM={2:'terra',3:'pietra',6:'assi',7:'mattoni',8:'sabbia'},SL=[2,3,6,7,8],inv={2:0,3:0,4:0,6:0,7:0,8:0};
+const FD=[[1,0,0,.8],[-1,0,0,.8],[0,1,0,1],[0,-1,0,.5],[0,0,1,.9],[0,0,-1,.9]],
+FV=[[[1,0,0],[1,1,0],[1,1,1],[1,0,1]],[[0,0,1],[0,1,1],[0,1,0],[0,0,0]],[[0,1,1],[1,1,1],[1,1,0],[0,1,0]],[[0,0,0],[1,0,0],[1,0,1],[0,0,1]],[[1,0,1],[1,1,1],[0,1,1],[0,0,1]],[[0,0,0],[0,1,0],[1,1,0],[1,0,0]]];
+const getB=(x,y,z)=>{if(y<0)return 3;if(y>=CH)return 0;const c=ch.get(K(x>>4,z>>4));return c?c[((x&15)*CH+y)*CS+(z&15)]:0};
+const gy=(x,z)=>{for(let y=CH-1;y>=0;y--){const b=getB(Math.floor(x),y,Math.floor(z));if(b&&b!==5)return y+1}return 0};
+const gen=(cx,cz)=>{const d=new Uint8Array(CS*CH*CS),at=(x,y,z)=>(x*CH+y)*CS+z;
+ for(let x=0;x<CS;x++)for(let z=0;z<CS;z++){const wx=cx*CS+x,wz=cz*CS+z,h=HT(wx,wz);for(let y=0;y<=h;y++)d[at(x,y,z)]=y===h?(h<=8?8:1):y>h-4?2:3;
+  if(h>8&&x>1&&x<14&&z>1&&z<14&&hh(wx,wz+777)>.984){for(let y=h+1;y<=h+4;y++)d[at(x,y,z)]=4;
+   for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++)for(let y=h+3;y<=h+5;y++){const s=Math.abs(a)+Math.abs(b);if(!d[at(x+a,y,z+b)]&&s<4&&!(y===h+5&&s>2))d[at(x+a,y,z+b)]=5}}}
+ for(let i=pend.length-1;i>=0;i--){const p=pend[i];if(p[0]>>4===cx&&p[2]>>4===cz){d[at(p[0]&15,p[1],p[2]&15)]=p[3];pend.splice(i,1)}}
+ ch.set(K(cx,cz),d)};
+const mesh=(cx,cz)=>{const d=ch.get(K(cx,cz));if(!d)return;const P=[],C=[],I=[];let n=0;
+ for(let x=0;x<CS;x++)for(let y=0;y<CH;y++)for(let z=0;z<CS;z++){const id=d[(x*CH+y)*CS+z];if(!id)continue;const wx=cx*CS+x,wz=cz*CS+z,cl=CO[id];
+  for(let f=0;f<6;f++){const q=FD[f];if(getB(wx+q[0],y+q[1],wz+q[2]))continue;const c=f===2?cl[0]:cl[1]||cl[0],s=q[3]*(.9+.1*hh(wx*7+y,wz*5+f));
+   for(const v of FV[f]){P.push(wx+v[0],y+v[1],wz+v[2]);C.push(c.r*s,c.g*s,c.b*s)}I.push(n,n+1,n+2,n,n+2,n+3);n+=4}}
+ let m=ms.get(K(cx,cz));if(m){S.remove(m);m.geometry.dispose()}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('color',new T.Float32BufferAttribute(C,3));g.setIndex(I);
+ m=new T.Mesh(g,mat);m.frustumCulled=false;S.add(m);ms.set(K(cx,cz),m)};
+const rem=(a,b)=>ms.has(K(a,b))&&mesh(a,b);
+const setB=(x,y,z,id)=>{if(y<0||y>=CH)return;const cx=x>>4,cz=z>>4,d=ch.get(K(cx,cz));if(!d){pend.push([x,y,z,id]);return}
+ d[((x&15)*CH+y)*CS+(z&15)]=id;mesh(cx,cz);if((x&15)===0)rem(cx-1,cz);if((x&15)===15)rem(cx+1,cz);if((z&15)===0)rem(cx,cz-1);if((z&15)===15)rem(cx,cz+1)};
+let uT=0;
+const stream=()=>{const px=Math.floor(me.x)>>4,pz=Math.floor(me.z)>>4;
+ L:for(let r=0;r<=R;r++)for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++){if(Math.max(Math.abs(a),Math.abs(b))!==r)continue;const cx=px+a,cz=pz+b,k=K(cx,cz);if(ms.has(k))continue;
+  if(!ch.has(k))gen(cx,cz);mesh(cx,cz);rem(cx+1,cz);rem(cx-1,cz);rem(cx,cz+1);rem(cx,cz-1);break L}
+ if(++uT>60){uT=0;for(const[k,m]of ms){const[cx,cz]=k.split(',').map(Number);if(Math.max(Math.abs(cx-px),Math.abs(cz-pz))>R+1){S.remove(m);m.geometry.dispose();ms.delete(k)}}}};
+const col=(x,y,z)=>{for(const a of[-.3,.3])for(const b of[-.3,.3])for(const h of[0,.9,1.7])if(getB(Math.floor(x+a),Math.floor(y+h),Math.floor(z+b)))return 1;return 0};
+const ray=(e,d)=>{let px=Math.floor(e.x),py=Math.floor(e.y),pz=Math.floor(e.z);for(let t=0;t<6;t+=.05){const x=Math.floor(e.x+d.x*t),y=Math.floor(e.y+d.y*t),z=Math.floor(e.z+d.z*t);if(getB(x,y,z))return{x,y,z,px,py,pz};px=x;py=y;pz=z}return null};
+// crafting
+let slot=0,sw=0,hp=10;
+const RC=[()=>inv[4]>0&&(inv[4]--,inv[6]+=4,'4 assi'),()=>!sw&&inv[6]>=2&&inv[3]>=1&&(inv[6]-=2,inv[3]--,sw=1,'una spada ⚔️'),()=>inv[3]>=2&&inv[2]>=1&&(inv[3]-=2,inv[2]--,inv[7]+=2,'2 mattoni')];
+const craft=i=>{for(const j of i==null?[0,1,2]:[i]){const r=RC[j]();if(r){G.msg('🔨 Creato: '+r,1500);return}}G.msg('Materiali insufficienti',1200)};
+addEventListener('keydown',e=>{if(e.target!==document.body)return;const n=+e.key;if(n>=1&&n<=5)slot=n-1;if(e.code==='KeyZ')craft(0);if(e.code==='KeyX')craft(1);if(e.code==='KeyV')craft(2)});
+G.on('b',m=>{const a=m.data;if(Array.isArray(a)&&a.length===4&&a[3]>=0&&a[3]<=8)setB(a[0]|0,a[1]|0,a[2]|0,a[3]|0)});
+// mob
+const mobs=[],pig=()=>{const g=new T.Group(),m=(w,h,d,x,y)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),G.mat(0xf3a6b5));o.position.set(x,y,0);g.add(o)};m(.9,.6,.6,0,.6);m(.4,.4,.4,.6,.75);return g};
+const spawn=z=>{const a=Math.random()*6.283,r=z?18+Math.random()*10:12+Math.random()*16,x=me.x+Math.cos(a)*r,zz=me.z+Math.sin(a)*r;if(!ch.has(K(Math.floor(x)>>4,Math.floor(zz)>>4)))return;
+ const g=z?G.avatar(0x2f9e44,'Zombie',0,0,{}):pig();S.add(g);mobs.push({g,type:z,x,y:gy(x,zz),z:zz,hp:z?6:3,cd:0,vx:0,vz:0,wt:0})};
+G.onClick=b=>{if(!ready)return;const e=new T.Vector3(me.x,me.y+1.6,me.z),d=e.clone().sub(G.C.position).normalize();
+ if(b===0){let best=null,bt=5;for(const m of mobs){const v=new T.Vector3(m.x-e.x,m.y+.9-e.y,m.z-e.z),t=v.dot(d);if(t>0&&t<bt&&v.addScaledVector(d,-t).length()<1){best=m;bt=t}}
+  me.slash=.2;if(best){best.hp-=sw?4:1;best.x+=d.x*1.2;best.z+=d.z*1.2;if(best.hp<=0){S.remove(best.g);mobs.splice(mobs.indexOf(best),1);if(best.type){inv[3]++;G.msg('Zombie sconfitto! +1 pietra',1200)}else{hp=Math.min(10,hp+3);G.msg('🥓 +3 ❤️',1000)}}return}}
+ const h=ray(e,d);if(!h)return;
+ if(b===0){const id=getB(h.x,h.y,h.z);setB(h.x,h.y,h.z,0);G.emit('b',[h.x,h.y,h.z,0]);if(id!==5)inv[id===1?2:id]++}
+ else if(b===2){const id=SL[slot],{px,py,pz}=h;if(!inv[id]||getB(px,py,pz))return;
+  if(px<me.x+.3&&px+1>me.x-.3&&pz<me.z+.3&&pz+1>me.z-.3&&py<me.y+1.8&&py+1>me.y)return;setB(px,py,pz,id);G.emit('b',[px,py,pz,id]);inv[id]--}};
+let ready=0,sp=[8.5,20,8.5],tt=0,rg=0,hT=0,sT=0,night=false;
+G.ups.push(dt=>{stream();
+ if(!ready){if(ms.has('0,0')){ready=1;me.x=me.z=8.5;me.y=gy(8.5,8.5);sp=[me.x,me.y,me.z];G.msg('')}else{G.msg('Genero il mondo…');return}}
+ me.cy-=G.mdx*.0025;me.cp=Math.max(-.3,Math.min(1.1,me.cp+G.mdy*.0025));G.mdx=G.mdy=0;
+ const fw=(G.keys.KeyW|0)-(G.keys.KeyS|0),rt=(G.keys.KeyD|0)-(G.keys.KeyA|0);let dx=0,dz=0;
+ if(fw||rt){const fx=Math.sin(me.cy),fz=Math.cos(me.cy);dx=fx*fw-fz*rt;dz=fz*fw+fx*rt;const l=Math.hypot(dx,dz),v=G.keys.ShiftLeft?8:5.2;dx=dx/l*v;dz=dz/l*v;let d=Math.atan2(dx,dz)-me.ry;d=Math.atan2(Math.sin(d),Math.cos(d));me.ry+=d*Math.min(1,dt*14)}
+ const nx=me.x+dx*dt;if(!col(nx,me.y,me.z))me.x=nx;const nz=me.z+dz*dt;if(!col(me.x,me.y,nz))me.z=nz;
+ me.vy=Math.max(-40,me.vy-30*dt);if(me.gr&&G.keys.Space)me.vy=9;let ny=me.y+me.vy*dt;me.gr=false;
+ if(col(me.x,ny,me.z)){if(me.vy<0){ny=Math.floor(ny)+1;me.gr=true}else ny=me.y;me.vy=0}me.y=ny;
+ if(me.y<-5)hp=0;
+ me.g.position.set(me.x,me.y,me.z);me.g.rotation.y=me.ry;me.g.userData.ra.rotation.x=me.slash>0?-1.7:0;me.slash-=dt;G.cam();
+ // giorno/notte
+ tt+=dt;const sn=Math.sin((tt/150+.25)*6.283),lv=Math.max(.22,Math.min(1,.55+sn*.7));night=lv<.45;
+ mat.color.setScalar(lv);S.background.setHex(0x8ecbff).multiplyScalar(lv);S.fog.color.copy(S.background);
+ // mob
+ sT-=dt;if(sT<=0){sT=3;const z=mobs.filter(m=>m.type).length;if(night&&z<5)spawn(1);if(mobs.length-z<6)spawn(0)}
+ for(let i=mobs.length-1;i>=0;i--){const m=mobs[i],ex=me.x-m.x,ez=me.z-m.z,d=Math.hypot(ex,ez)||1;
+  if(d>55||(m.type&&!night&&Math.random()<.01)){S.remove(m.g);mobs.splice(i,1);continue}
+  let vx=0,vz=0;
+  if(m.type){if(d<28){vx=ex/d*2.8;vz=ez/d*2.8}m.cd-=dt;if(d<1.4&&Math.abs(me.y-m.y)<1.6&&m.cd<=0){m.cd=1;hp--;G.msg('🧟 Ahi!',400)}}
+  else{m.wt-=dt;if(m.wt<=0){m.wt=2+Math.random()*3;const a=Math.random()*6.28,s=Math.random()<.4?0:1.2;m.vx=Math.cos(a)*s;m.vz=Math.sin(a)*s}vx=m.vx;vz=m.vz}
+  const mx=m.x+vx*dt,mz=m.z+vz*dt;if(gy(mx,mz)<=m.y+1.1){m.x=mx;m.z=mz}else m.wt=0;
+  m.y+=(gy(m.x,m.z)-m.y)*Math.min(1,dt*12);m.g.position.set(m.x,m.y,m.z);if(vx||vz)m.g.rotation.y=m.type?Math.atan2(vx,vz):Math.atan2(-vz,vx)}
+ rg+=dt;if(rg>6&&hp<10&&hp>0){hp++;rg=0}
+ if(hp<=0){hp=10;me.x=sp[0];me.y=sp[1];me.z=sp[2];me.vy=0;for(const m of mobs)if(m.type){S.remove(m.g)}for(let i=mobs.length-1;i>=0;i--)if(mobs[i].type)mobs.splice(i,1);G.msg('💀 Sei morto! Torni allo spawn',2500)}
+ hT-=dt;if(hT<=0){hT=.25;G.hud('❤️'.repeat(Math.max(0,hp))+'🖤'.repeat(10-Math.max(0,hp))+(sw?' ⚔️':'')+(night?' 🌙':' ☀️')+'<br>'+SL.map((id,i)=>(i===slot?'[':'')+(i+1)+' '+NM[id]+' '+inv[id]+(i===slot?']':'')).join(' · ')+'<br>🪵 tronchi '+inv[4]+' · Z assi · X spada · V mattoni'+(G.count>1?'<br>👥 '+G.count+' giocatori':''))}});
+G.start();
+</script></body></html>
