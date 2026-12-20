@@ -14,15 +14,15 @@ let gang=-1,rag=0,cd=0,punchT=0,resp=0,tick=0,hudT=0,inPl=0;
 const setGang=i=>{gang=i;G.extra.gg=i;G.setColor(GANGS[i].c)};
 G.onReady=()=>setTimeout(()=>{const c=[0,0,0];G.others().forEach(r=>{if(r.d.gg>=0)c[r.d.gg]++});setGang(c.indexOf(Math.min(...c)));G.extra.rs=0;G.extra.rg=0;me.x=(Math.random()-.5)*20;me.z=14+Math.random()*10},800);
 setTimeout(()=>{if(gang<0)setGang(0)},4000);
-G.on('punch',m=>{const d=m.data;if(!d||!G.room||d.to!==G.room.id||rag>0)return;rag=2.2;me.kx=Math.max(-20,Math.min(20,+d.dx||0));me.kz=Math.max(-20,Math.min(20,+d.dz||0));me.vy=7;me.gr=false});
+G.on('punch',m=>{const d=m.data;if(!d||!G.room||d.to!==G.room.id||rag>0)return;rag=2.2;me.kx=Math.max(-20,Math.min(20,+d.dx||0));me.kz=Math.max(-20,Math.min(20,+d.dz||0));me.vy=7;me.gr=false;me.g.userData.ragdoll(2.2,me.kx*.7,6,me.kz*.7)});
 G.onClick=b=>{if(b!==0||rag>0||cd>0||gang<0)return;cd=.5;punchT=.2;const fx=Math.sin(me.ry),fz=Math.cos(me.ry);let best=null,bd=3.2;
  for(const r of G.others()){const d=r.d;if(d.rg)continue;const dx=d.x-me.x,dz=d.z-me.z,di=Math.hypot(dx,dz);if(di<bd&&(dx*fx+dz*fz)/di>.1&&Math.abs(d.y-me.y)<2){best=r;bd=di}}
  if(best){G.emit('punch',{to:best.id,dx:+(fx*16).toFixed(1),dz:+(fz*16).toFixed(1)});resp+=1;G.extra.rs=resp}};
-G.onRemote=(r,dt)=>{const g=r.g,k=Math.min(1,dt*10);g.rotation.x+=((r.d.rg?-1.45:0)-g.rotation.x)*k;g.userData.ra.rotation.x=0};
+G.onRemote=r=>{if(r.d.rg&&!r.rg){r.rg=1;r.g.userData.ragdoll(2.2,(Math.random()-.5)*8,6,(Math.random()-.5)*8)}else if(!r.d.rg&&r.rg){r.rg=0;r.g.userData.reset()}};
 G.ups.push(dt=>{if(gang<0)return;cd-=dt;
  for(let i=0;i<3;i++)if(G.keys['Digit'+(i+1)]&&gang!==i)setGang(i);
  G.walk(dt,rag>0?0:9,11,rag>0);if(rag>0){rag-=dt}
- G.extra.rg=rag>0?1:0;me.g.position.set(me.x,me.y,me.z);me.g.rotation.y=me.ry;me.g.rotation.x+=((rag>0?-1.45:0)-me.g.rotation.x)*Math.min(1,dt*10);
+ G.extra.rg=rag>0?1:0;me.g.position.set(me.x,me.y,me.z);me.g.rotation.y=me.ry;
  punchT-=dt;me.g.userData.ra.rotation.x=punchT>0?-1.7:0;G.cam();
  inPl=Math.hypot(me.x,me.z)<7;tick+=dt;if(tick>=1){tick=0;if(inPl&&rag<=0){let same=1;for(const r of G.others())if(r.d.gg===gang&&Math.hypot(r.d.x,r.d.z)<7)same++;const g=same>=2?3:1;resp+=g;G.extra.rs=resp;G.msg('🤝 Meeting +'+g,700)}}
  hudT-=dt;if(hudT<=0){hudT=.3;const t=[0,0,0];t[gang]+=resp;for(const r of G.others())if(r.d.gg>=0)t[r.d.gg]+=r.d.rs|0;

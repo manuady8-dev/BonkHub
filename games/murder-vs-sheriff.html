@@ -14,9 +14,9 @@ const spawn=()=>{me.x=(Math.random()-.5)*60;me.z=(team?1:-1)*(45+Math.random()*1
 G.onReady=()=>setTimeout(()=>{let c=[0,0];G.others().forEach(r=>{if(r.d.tm===0||r.d.tm===1)c[r.d.tm]++});team=c[0]<c[1]?0:c[1]<c[0]?1:Math.random()<.5?0:1;G.extra.tm=team;G.extra.a=1;G.extra.k=0;G.setColor(COL[team]);spawn()},900);
 const offline=setTimeout(()=>{if(team<0){team=Math.random()<.5?0:1;G.extra.tm=team;G.extra.a=1;G.setColor(COL[team]);spawn()}},4000);
 const onWin=w=>{if(!roundOn)return;roundOn=0;offT=0;if(w>=0)score[w]++;G.msg(w===0?'🔪 Vince il Murder!':w===1?'⭐ Vince lo Sceriffo!':'Pareggio!')};
-const onNew=()=>{roundOn=1;alive=1;G.extra.a=1;spawn();G.msg('Nuovo round!',2000)};
+const onNew=()=>{roundOn=1;alive=1;me.deadT=0;me.g.userData.reset();G.extra.a=1;spawn();G.msg('Nuovo round!',2000)};
 G.on('win',m=>onWin(m.data&&m.data.w));G.on('new',onNew);
-G.on('hit',m=>{const d=m.data;if(!d||!G.room||d.to!==G.room.id||!alive||!roundOn)return;alive=0;G.extra.a=0;G.msg('💀 Sei stato eliminato',2500)});
+G.on('hit',m=>{const d=m.data;if(!d||!G.room||d.to!==G.room.id||!alive||!roundOn)return;alive=0;G.extra.a=0;me.deadT=3;me.g.userData.ragdoll(3,(Math.random()-.5)*8,7,(Math.random()-.5)*8);G.msg('💀 Sei stato eliminato',2500)});
 const blocked=(o,dr,t)=>{for(let s=1;s<t;s+=1){const x=o.x+dr.x*s,y=o.y+dr.y*s,z=o.z+dr.z*s;for(const q of G.solids)if(x>q.a[0]&&x<q.b[0]&&y>q.a[1]&&y<q.b[1]&&z>q.a[2]&&z<q.b[2])return true}return false};
 G.onClick=b=>{if(b!==0||!alive||cd>0||!roundOn||team<0)return;cd=team?.45:.7;let best=null;
  if(team===0){const fx=Math.sin(me.ry),fz=Math.cos(me.ry);let bd=3.4;for(const r of G.others()){const d=r.d;if(d.tm!==1||d.a===0)continue;const dx=d.x-me.x,dz=d.z-me.z,di=Math.hypot(dx,dz);if(di<bd&&(dx*fx+dz*fz)/di>.15){best=r;bd=di}}
@@ -24,12 +24,12 @@ G.onClick=b=>{if(b!==0||!alive||cd>0||!roundOn||team<0)return;cd=team?.45:.7;let
  else{const dr=new T.Vector3();G.C.getWorldDirection(dr);const o=G.C.position;let bt=60;for(const r of G.others()){const d=r.d;if(d.tm!==0||d.a===0)continue;const vx=d.x-o.x,vy=d.y+1-o.y,vz=d.z-o.z,t=vx*dr.x+vy*dr.y+vz*dr.z;if(t<1||t>bt)continue;if(vx*vx+vy*vy+vz*vz-t*t<.6&&!blocked(o,dr,t)){best=r;bt=t}}
   const l=new T.Mesh(new T.BoxGeometry(.06,.06,40),G.mat(0xffe066));l.position.copy(o).addScaledVector(dr,20).add(new T.Vector3(0,-.6,0));l.lookAt(o.clone().addScaledVector(dr,40).add(new T.Vector3(0,-.6,0)));G.S.add(l);setTimeout(()=>G.S.remove(l),70)}
  if(best){G.emit('hit',{to:best.id});G.extra.k=++kills}};
-G.ups.push(dt=>{if(team<0)return;cd-=dt;G.walk(dt,alive?9:15,11,false);me.g.position.set(me.x,me.y,me.z);me.g.rotation.y=me.ry;me.g.visible=!!alive;G.extra.v=alive?1:0;
+G.ups.push(dt=>{if(team<0)return;cd-=dt;G.walk(dt,alive?9:15,11,false);me.g.position.set(me.x,me.y,me.z);me.g.rotation.y=me.ry;me.deadT-=dt;me.g.visible=!!alive||me.deadT>0;G.extra.v=(alive||me.deadT>0)?1:0;
  me.g.userData.ra.rotation.x=me.slash>0?-1.7:0;me.slash-=dt;G.cam();
- for(const r of G.others()){r.g.userData.ra&&(r.g.userData.ra.rotation.x=0)}
  chk-=dt;if(chk<=0){chk=.3;let n=[0,0],a=[0,0];n[team]++;a[team]+=alive;for(const r of G.others()){const t=r.d.tm;if(t===0||t===1){n[t]++;a[t]+=r.d.a===0?0:1}}
   G.hud(`${NAME[team]} · ${alive?'vivo':'eliminato'} · 🔪 ${a[0]}/${n[0]} vs ⭐ ${a[1]}/${n[1]} · Round vinti ${score[0]}-${score[1]} · K ${kills}${n[0]&&n[1]?'':'<br>In attesa di giocatori nell\'altra squadra…'}`);
   if(G.isHost()&&roundOn&&n[0]&&n[1]&&(!a[0]||!a[1])){const w=!a[0]&&!a[1]?-1:!a[0]?1:0;G.emit('win',{w});onWin(w);setTimeout(()=>{G.emit('new',{});onNew()},4500)}}
  if(!roundOn){offT+=dt;if(offT>9&&G.isHost()){offT=0;G.emit('new',{});onNew()}}});
+G.onRemote=r=>{if(r.d.a===0&&!r.dead){r.dead=1;r.g.userData.ragdoll(3,(Math.random()-.5)*8,7,(Math.random()-.5)*8)}else if(r.d.a!==0&&r.dead){r.dead=0;r.g.userData.reset()}};
 G.start();
 </script></body></html>

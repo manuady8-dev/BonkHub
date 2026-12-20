@@ -20,6 +20,7 @@ G.hint=h=>hint.innerHTML=h;
 const BOX=new T.BoxGeometry(1,1,1),SPH=new T.SphereGeometry(.5,14,10),CYL=new T.CylinderGeometry(.5,.5,1,10).rotateX(Math.PI/2),ZV=new T.Vector3(0,0,1),TV=new T.Vector3(),WV=new T.Vector3();
 const HG={ck:new T.CylinderGeometry(.22,.22,.4,10),sp:new T.SphereGeometry(.3,8,6),cr:new T.CylinderGeometry(.2,.26,.2,8),cone:new T.ConeGeometry(.24,.6,12),mast:new T.CylinderGeometry(.04,.04,.15,6),tall:new T.CylinderGeometry(.2,.2,.5,12),brim:new T.CylinderGeometry(.34,.34,.05,12),pcone:new T.ConeGeometry(.2,.5,10),ball:new T.SphereGeometry(.07,6,6),halo:new T.TorusGeometry(.26,.04,6,18),horn:new T.ConeGeometry(.08,.3,6),helm:new T.SphereGeometry(.3,10,8),king:new T.CylinderGeometry(.3,.22,.32,8),gem:new T.OctahedronGeometry(.06),duckb:new T.SphereGeometry(.14,8,6)};
 const HM={},hm=c=>HM[c]||(HM[c]=mat(c));
+const H=1/60,INV=new T.Matrix4(),UPV=new T.Vector3(0,1,0),REST=[[0,1,.45],[1,2,.6],[1,3,.75],[1,4,.75],[2,5,.85],[2,6,.85],[0,2,1],[3,4,.95],[5,6,.5],[1,5,1.45],[1,6,1.45]],KP=[.5,.6,.7,.28,.28,.5,.5];G.gy=()=>0;
 let bs={};try{bs=JSON.parse(localStorage.getItem('bonk2')||localStorage.getItem('bonk1')||'{}')||{}}catch(e){}
 const SKC=[0x4dabf7,0xe03131,0xffc800,0xff8c1a,0x37b24d,0xffffff,0xff00ff,0x7a1f1f],SKH=[0,1,2,3,4,0,0,0],HTI=[0,5,6,7,8,10],eq=SKC[bs.eq|0]!=null?bs.eq|0:0;
 G.look={skin:eq,color:SKC[eq],hat:HTI[bs.hat|0]||SKH[eq]||0};G.extra.c=G.look.color;G.extra.ht=G.look.hat;
@@ -45,22 +46,38 @@ G.avatar=(col,name,hat)=>{const g=new T.Group();g.rotation.order='YXZ';
  U.setHat(hat===undefined?G.look.hat:hat);
  const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.font='bold 30px system-ui';x.textAlign='center';x.fillStyle='#fff';x.strokeStyle='#000';x.lineWidth=5;
  x.strokeText(name||'',128,42);x.fillText(name||'',128,42);const sp0=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false}));sp0.scale.set(2,.5,1);sp0.position.y=2.8;g.add(sp0);
- // animazione: cammino, salto, pugno, seduto, "ragdoll" (quando il gruppo è inclinato)
- let wk=0,sp=0,air=0,pu=0,lp=null,lt=performance.now();
- const L=(r,u,f)=>[-r,u,f],lb=(m,A,B,w,h,k)=>{const dx=B[0]-A[0],dy=B[1]-A[1],dz=B[2]-A[2],l=Math.hypot(dx,dy,dz)||.01;m.position.set((A[0]+B[0])/2,(A[1]+B[1])/2,(A[2]+B[2])/2);m.scale.set(w,h,l*(k||1));m.quaternion.setFromUnitVectors(ZV,TV.set(dx/l,dy/l,dz/l))};
- const upd=()=>{const now=performance.now(),dt=Math.min(.1,(now-lt)/1000);if(dt<=0)return;lt=now;g.getWorldPosition(WV);let spd=0,vy=0;
-  if(lp){spd=Math.hypot(WV.x-lp[0],WV.z-lp[2])/dt;vy=(WV.y-lp[1])/dt}lp=[WV.x,WV.y,WV.z];if(spd>40)spd=0;
+ // animazione + ragdoll vero (verlet, come Bonk Island): i punti vivono nel mondo, il corpo li segue con molle
+ const P=Array.from({length:7},()=>({x:0,y:1,z:0,px:0,py:1,pz:0})),LV=Array.from({length:7},()=>new T.Vector3());
+ let wk=0,sp=0,air=0,pu=0,lp=null,lt=performance.now(),acc=0,rag=0,init=0;
+ U.ragdoll=(d,vx,vy,vz)=>{rag=Math.max(rag,d);for(const q of P){q.px=q.x-(vx||0)*H+(Math.random()-.5)*.05;q.py=q.y-(vy||0)*H;q.pz=q.z-(vz||0)*H+(Math.random()-.5)*.05}};
+ U.reset=()=>{rag=0;init=0};U.isRag=()=>rag>0;
+ const L=(r,u,f)=>[-r,u,f],lb=(m,A,B,w,h,k)=>{const dx=B.x-A.x,dy=B.y-A.y,dz=B.z-A.z,l=Math.hypot(dx,dy,dz)||.01;m.position.set((A.x+B.x)/2,(A.y+B.y)/2,(A.z+B.z)/2);m.scale.set(w,h,l*(k||1));m.quaternion.setFromUnitVectors(ZV,TV.set(dx/l,dy/l,dz/l))};
+ const upd=()=>{const now=performance.now(),dt=Math.min(.1,(now-lt)/1000);if(dt<=0)return;lt=now;
+  const e=g.matrixWorld.elements,S=Math.hypot(e[0],e[1],e[2])||1,yaw=Math.atan2(e[8],e[10]),rx=e[12],ry=e[13],rz=e[14];let spd=0,vy=0,tele=false;
+  if(lp){spd=Math.hypot(rx-lp[0],rz-lp[2])/dt;vy=(ry-lp[1])/dt}lp=[rx,ry,rz];if(spd>40){spd=0;tele=true}
   sp+=(Math.min(1,spd/9)-sp)*Math.min(1,dt*10);if(spd>.5)wk+=dt*(6+spd*.7);air+=((Math.abs(vy)>2.5&&Math.abs(vy)<60?1:0)-air)*Math.min(1,dt*12);
-  pu=U.ra.rotation.x<-1?1:Math.max(0,pu-dt*8);const dz=Math.abs(g.rotation.x)>.8,a=Math.sin(wk)*sp,b=Math.cos(wk)*sp,A=air;
-  let P0=L(0,1.75,0),P1=L(0,1.35,0),P2=L(0,.85,0),P3,P4,P5,P6;
-  if(U.sit){P0=L(0,1.32,.1);P1=L(0,1,.05);P2=L(0,.62,0);P3=L(-.35,1.05,.8);P4=pu>0?L(.4,1.25,.5+pu*.9):L(.35,1.05,.8);P5=L(-.25,.5,.7);P6=L(.25,.5,.7)}
-  else if(dz){P3=L(-.75,1.55,.1);P4=L(.75,1.55,.1);P5=L(-.3,.1,0);P6=L(.3,.1,0)}
-  else{P3=L(-.5,1+A*.8,-a*.5);P4=pu>0?L(.4,1.35,.5+pu*.9):L(.5,1+A*.8,a*.5);P5=L(-.15,.1+Math.max(0,b)*.2*sp+A*.35,a*.55);P6=L(.15,.1+Math.max(0,-b)*.2*sp+A*.35,-a*.55)}
-  lb(to,P1,P2,.62,.46,1.55);lb(aL,P1,P3,.17,.17);lb(aR,P1,P4,.17,.17);lb(lL,P2,P5,.21,.21);lb(lR,P2,P6,.21,.21);
-  hd.position.set(P0[0],P0[1]+.05,P0[2]);eyes.visible=!dz;xe.visible=dz;mo.scale.set(dz?.14:.1,dz?.16:.04,.05);
-  fL.position.set(P3[0],P3[1],P3[2]);fR.position.set(P4[0],P4[1],P4[2]);fL.scale.setScalar(.24);fR.scale.setScalar(.24);
-  const so=(m,q)=>{m.position.set(q[0],q[1]+.03,q[2]+.06);m.scale.set(.28,.2,.44)};so(sL,P5);so(sR,P6);if(U.prop)U.prop.rotation.y=now/40};
- to.onBeforeRender=upd;upd();return g};
+  pu=U.ra.rotation.x<-1?1:Math.max(0,pu-dt*8);const a=Math.sin(wk)*sp,b=Math.cos(wk)*sp,A=air;
+  let T0;
+  if(U.sit)T0=[L(0,1.32,.1),L(0,1,.05),L(0,.62,0),L(-.35,1.05,.8),pu>0?L(.4,1.25,.5+pu*.9):L(.35,1.05,.8),L(-.25,.5,.7),L(.25,.5,.7)];
+  else T0=[L(0,1.75,0),L(0,1.35,0),L(0,.85,0),L(-.5,1+A*.8,-a*.5),pu>0?L(.4,1.35,.5+pu*.9):L(.5,1+A*.8,a*.5),L(-.15,.1+Math.max(0,b)*.2*sp+A*.35,a*.55),L(.15,.1+Math.max(0,-b)*.2*sp+A*.35,-a*.55)];
+  const sn=Math.sin(yaw),cs=Math.cos(yaw),tw=T0.map(t=>[rx+S*(t[0]*cs+t[2]*sn),ry+S*t[1],rz+S*(-t[0]*sn+t[2]*cs)]);
+  if(!init||tele||Math.hypot(P[2].x-tw[2][0],P[2].z-tw[2][2])>6){P.forEach((q,i)=>{q.x=q.px=tw[i][0];q.y=q.py=tw[i][1];q.z=q.pz=tw[i][2]});init=1}
+  const act=rag<=0;if(rag>0)rag-=dt;acc+=dt;let n=0;
+  while(acc>=H&&n++<4){acc-=H;
+   for(const q of P){const vx=(q.x-q.px)*.985,vy2=(q.y-q.py)*.985,vz=(q.z-q.pz)*.985;q.px=q.x;q.py=q.y;q.pz=q.z;q.x+=vx;q.y+=vy2-18*H*H;q.z+=vz}
+   if(act)for(let i=0;i<7;i++){const q=P[i],k=KP[i];q.x+=(tw[i][0]-q.x)*k;q.y+=(tw[i][1]-q.y)*k;q.z+=(tw[i][2]-q.z)*k}
+   else for(let it=0;it<4;it++)for(const[i,j,l] of REST){const p1=P[i],p2=P[j];let dx=p2.x-p1.x,dy=p2.y-p1.y,dz=p2.z-p1.z;const d=Math.hypot(dx,dy,dz)||1e-4,f=(d-l*S)/d*.5;dx*=f;dy*=f;dz*=f;p1.x+=dx;p1.y+=dy;p1.z+=dz;p2.x-=dx;p2.y-=dy;p2.z-=dz}
+   for(const q of P){const f=G.gy(q.x,q.z,q.y)+.1;if(q.y<f){q.y=f;q.px+=(q.x-q.px)*.3;q.pz+=(q.z-q.pz)*.3}
+    if(!act)for(const o of G.solids)if(q.x>o.a[0]-.1&&q.x<o.b[0]+.1&&q.y>o.a[1]-.1&&q.y<o.b[1]+.1&&q.z>o.a[2]-.1&&q.z<o.b[2]+.1){
+     const d=[q.x-o.a[0]+.1,o.b[0]+.1-q.x,q.y-o.a[1]+.1,o.b[1]+.1-q.y,q.z-o.a[2]+.1,o.b[2]+.1-q.z];let m=0;for(let i=1;i<6;i++)if(d[i]<d[m])m=i;
+     if(m===0)q.x-=d[0];else if(m===1)q.x+=d[1];else if(m===2)q.y-=d[2];else if(m===3)q.y+=d[3];else if(m===4)q.z-=d[4];else q.z+=d[5];q.px=q.x;q.py=q.y;q.pz=q.z}}}
+  g.updateWorldMatrix(true,false);INV.copy(g.matrixWorld).invert();P.forEach((q,i)=>LV[i].set(q.x,q.y,q.z).applyMatrix4(INV));
+  lb(to,LV[1],LV[2],.62,.46,1.55);lb(aL,LV[1],LV[3],.17,.17);lb(aR,LV[1],LV[4],.17,.17);lb(lL,LV[2],LV[5],.21,.21);lb(lR,LV[2],LV[6],.21,.21);
+  hd.position.set(LV[0].x,LV[0].y+.05,LV[0].z);TV.set(LV[0].x-LV[1].x,LV[0].y-LV[1].y,LV[0].z-LV[1].z).normalize();hd.quaternion.setFromUnitVectors(UPV,TV);
+  const dz=rag>0;eyes.visible=!dz;xe.visible=dz;mo.scale.set(dz?.14:.1,dz?.16:.04,.05);
+  fL.position.copy(LV[3]);fR.position.copy(LV[4]);fL.scale.setScalar(.24);fR.scale.setScalar(.24);
+  const so=(m,q)=>{m.position.set(q.x,q.y+.03,q.z+.06);m.scale.set(.28,.2,.44)};so(sL,LV[5]);so(sR,LV[6]);if(U.prop)U.prop.rotation.y=now/40};
+ to.onBeforeRender=upd;return g};
 G.me={x:0,y:0,z:0,vy:0,ry:0,cy:0,cp:.35,g:null,on:false};
 G.setColor=c=>{G.extra.c=c;if(G.me.g)G.me.g.userData.sh.color.set(c)};
 // input
